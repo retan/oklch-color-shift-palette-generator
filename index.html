@@ -643,9 +643,10 @@
         let rowDragFromIndex = -1;
         let rowDropInsertSlot = -1;
 
-        // Single-step Undo / Redo state
-        let undoSnapshot = null;
-        let redoSnapshot = null;
+        // Multi-step Undo / Redo state
+        const MAX_UNDO_HISTORY = 50;
+        let undoStack = [];
+        let redoStack = [];
         let pendingSnapshot = null;
         let toastTimer = null;
 
@@ -683,16 +684,34 @@
             return JSON.stringify(a) === JSON.stringify(b);
         }
 
+        function pushUndoSnapshot(snap) {
+            if (!snap) return;
+            undoStack.push(snap);
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            redoStack = [];
+        }
+
         function updateUndoRedoButtons() {
             const undoBtn = document.getElementById('undo-btn');
             const redoBtn = document.getElementById('redo-btn');
-            if (undoBtn) undoBtn.disabled = !undoSnapshot;
-            if (redoBtn) redoBtn.disabled = !redoSnapshot;
+            if (undoBtn) {
+                undoBtn.disabled = undoStack.length === 0;
+                undoBtn.title = undoStack.length > 0
+                    ? `Undo last change (Ctrl+Z) — ${undoStack.length} step${undoStack.length === 1 ? '' : 's'} available`
+                    : 'Undo last change (Ctrl+Z)';
+            }
+            if (redoBtn) {
+                redoBtn.disabled = redoStack.length === 0;
+                redoBtn.title = redoStack.length > 0
+                    ? `Redo last undone change (Ctrl+Y) — ${redoStack.length} step${redoStack.length === 1 ? '' : 's'} available`
+                    : 'Redo last undone change (Ctrl+Y)';
+            }
         }
 
         function recordImmediateUndo() {
-            undoSnapshot = captureFullSnapshot();
-            redoSnapshot = null;
+            pushUndoSnapshot(captureFullSnapshot());
             pendingSnapshot = null;
             updateUndoRedoButtons();
         }
@@ -707,29 +726,38 @@
             if (!pendingSnapshot) return;
             const current = captureFullSnapshot();
             if (!snapshotsEqual(pendingSnapshot, current)) {
-                undoSnapshot = pendingSnapshot;
-                redoSnapshot = null;
+                pushUndoSnapshot(pendingSnapshot);
             }
             pendingSnapshot = null;
             updateUndoRedoButtons();
         }
 
         function performUndo() {
-            if (!undoSnapshot) return;
-            redoSnapshot = captureFullSnapshot();
-            restoreFullSnapshot(undoSnapshot);
-            undoSnapshot = null;
+            if (undoStack.length === 0) return;
+            redoStack.push(captureFullSnapshot());
+            if (redoStack.length > MAX_UNDO_HISTORY) {
+                redoStack.shift();
+            }
+            const previousSnapshot = undoStack.pop();
+            restoreFullSnapshot(previousSnapshot);
             pendingSnapshot = null;
+            lastRenderedPaletteCount = -1;
+            lastRenderedActiveIndex = -1;
             updateUndoRedoButtons();
             updateAll();
         }
 
         function performRedo() {
-            if (!redoSnapshot) return;
-            undoSnapshot = captureFullSnapshot();
-            restoreFullSnapshot(redoSnapshot);
-            redoSnapshot = null;
+            if (redoStack.length === 0) return;
+            undoStack.push(captureFullSnapshot());
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            const nextSnapshot = redoStack.pop();
+            restoreFullSnapshot(nextSnapshot);
             pendingSnapshot = null;
+            lastRenderedPaletteCount = -1;
+            lastRenderedActiveIndex = -1;
             updateUndoRedoButtons();
             updateAll();
         }
@@ -761,8 +789,8 @@
             state = appState.palettes[0];
 
             // Reset cannot be undone
-            undoSnapshot = null;
-            redoSnapshot = null;
+            undoStack = [];
+            redoStack = [];
             pendingSnapshot = null;
             updateUndoRedoButtons();
 
