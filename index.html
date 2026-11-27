@@ -642,6 +642,11 @@
         let rowDragging = false;
         let rowDragFromIndex = -1;
         let rowDropInsertSlot = -1;
+        let activePointerId = null;
+
+        function isPrimaryPointerAction(e) {
+            return e.isPrimary !== false && (e.pointerType !== 'mouse' || e.button === 0);
+        }
 
         // Multi-step Undo / Redo state
         const MAX_UNDO_HISTORY = 50;
@@ -1184,8 +1189,9 @@
                     const sliderEl = document.getElementById(`${prop}-${k}`);
                     const numEl = document.getElementById(`val-${prop}-${k}`);
 
-                    sliderEl.addEventListener('mousedown', () => { if (!state.locked[k]) beginPendingUndo(); });
-                    sliderEl.addEventListener('touchstart', () => { if (!state.locked[k]) beginPendingUndo(); }, { passive: true });
+                    sliderEl.addEventListener('pointerdown', (e) => {
+                        if (isPrimaryPointerAction(e) && !state.locked[k]) beginPendingUndo();
+                    });
                     sliderEl.addEventListener('input', (e) => {
                         if (state.locked[k]) return;
                         beginPendingUndo();
@@ -1193,8 +1199,8 @@
                         updateAll();
                     });
                     sliderEl.addEventListener('change', commitPendingUndo);
-                    sliderEl.addEventListener('mouseup', commitPendingUndo);
-                    sliderEl.addEventListener('touchend', commitPendingUndo);
+                    sliderEl.addEventListener('pointerup', commitPendingUndo);
+                    sliderEl.addEventListener('pointercancel', commitPendingUndo);
 
                     numEl.addEventListener('focus', () => { if (!state.locked[k]) beginPendingUndo(); });
                     numEl.addEventListener('input', (e) => {
@@ -1217,8 +1223,9 @@
                 });
 
                 const hexPicker = document.getElementById(`hex-${k}`);
-                hexPicker.addEventListener('mousedown', () => { if (!state.locked[k]) beginPendingUndo(); });
-                hexPicker.addEventListener('touchstart', () => { if (!state.locked[k]) beginPendingUndo(); }, { passive: true });
+                hexPicker.addEventListener('pointerdown', (e) => {
+                    if (isPrimaryPointerAction(e) && !state.locked[k]) beginPendingUndo();
+                });
                 hexPicker.addEventListener('input', (e) => {
                     if (state.locked[k]) return;
                     beginPendingUndo();
@@ -1570,11 +1577,12 @@
             });
         }
 
-        function startRowDrag(fromIndex, clientY) {
+        function startRowDrag(fromIndex, clientY, pointerId = null) {
             if (appState.palettes.length <= 1) return;
             rowDragging = true;
             rowDragFromIndex = fromIndex;
             rowDropInsertSlot = fromIndex;
+            activePointerId = pointerId;
             const listContainer = document.getElementById('palettes-list');
             const rows = listContainer ? listContainer.querySelectorAll('[data-palette-row]') : [];
             if (rows[fromIndex]) {
@@ -1627,6 +1635,7 @@
             rowDragging = false;
             rowDragFromIndex = -1;
             rowDropInsertSlot = -1;
+            activePointerId = null;
             clearRowDragClasses();
 
             if (fromIdx < 0 || insertSlot < 0) return;
@@ -2442,7 +2451,7 @@
             });
         }
 
-        // Mouse & Touch Handlers for SVG dragging and palette row reordering
+        // Unified Pointer Events (mouse, touch, stylus) for SVG dragging and palette row reordering
         function initInteractions() {
             const svgLC = document.getElementById('svg-lc');
             const svgHC = document.getElementById('svg-hc');
@@ -2454,24 +2463,22 @@
             }
 
             function register(id, space, targetType, targetKey) {
-                document.getElementById(id).addEventListener('mousedown', (e) => {
+                const el = document.getElementById(id);
+                el.addEventListener('pointerdown', (e) => {
+                    if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                     e.stopPropagation();
                     if (isTargetLocked(targetType, targetKey)) return; // Block drag if stop or its handles are locked
+                    e.preventDefault();
 
+                    activePointerId = e.pointerId;
+                    if (el.setPointerCapture) {
+                        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
                     dragging = { type: targetType, key: targetKey };
                     dragSpace = space;
                     dragChanged = false;
                     beginPendingUndo();
                 });
-                document.getElementById(id).addEventListener('touchstart', (e) => {
-                    e.stopPropagation();
-                    if (isTargetLocked(targetType, targetKey)) return;
-
-                    dragging = { type: targetType, key: targetKey };
-                    dragSpace = space;
-                    dragChanged = false;
-                    beginPendingUndo();
-                }, {passive: true});
             }
 
             // Register points
@@ -2492,22 +2499,27 @@
             register('hc-h-m-out', 'HC', 'handle', 'm_out');
             register('hc-h-l-in',  'HC', 'handle', 'l_in');
 
-            function getMouseCoords(e, svg) {
-                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                let pt = svg.createSVGPoint();
-                pt.x = clientX; pt.y = clientY;
+            function getPointerCoords(e, svg) {
+                const pt = svg.createSVGPoint();
+                pt.x = e.clientX; pt.y = e.clientY;
                 return pt.matrixTransform(svg.getScreenCTM().inverse());
             }
 
             // Register SVG background dragging for global stop/handle translation
             function registerBackgroundDrag(svg, space) {
-                function startBgDrag(e) {
+                svg.addEventListener('pointerdown', (e) => {
+                    if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                     if (e.target && e.target.classList && e.target.classList.contains('point')) return;
                     if (e.target && e.target.closest && e.target.closest('[data-palette-index]')) return;
+                    e.preventDefault();
+
+                    activePointerId = e.pointerId;
+                    if (svg.setPointerCapture) {
+                        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
                     bgDragging = true;
                     bgDragSpace = space;
-                    bgStartLoc = getMouseCoords(e, svg);
+                    bgStartLoc = getPointerCoords(e, svg);
                     bgStartState = clonePaletteConfig(state);
                     dragChanged = false;
                     beginPendingUndo();
@@ -2519,9 +2531,7 @@
                         bgPrevAngle = Math.atan2(dy0, dx0) * 180 / Math.PI;
                         bgCumDH = 0;
                     }
-                }
-                svg.addEventListener('mousedown', startBgDrag);
-                svg.addEventListener('touchstart', startBgDrag, { passive: true });
+                });
             }
 
             registerBackgroundDrag(svgLC, 'LC');
@@ -2532,16 +2542,11 @@
                 const ghostContainer = document.getElementById(ghostContainerId);
                 if (!ghostContainer) return;
 
-                ghostContainer.addEventListener('mousedown', (e) => {
+                ghostContainer.addEventListener('pointerdown', (e) => {
                     if (e.target.closest('[data-palette-index]')) {
                         e.stopPropagation();
                     }
                 });
-                ghostContainer.addEventListener('touchstart', (e) => {
-                    if (e.target.closest('[data-palette-index]')) {
-                        e.stopPropagation();
-                    }
-                }, { passive: true });
                 ghostContainer.addEventListener('click', (e) => {
                     const ghostGroup = e.target.closest('[data-palette-index]');
                     if (!ghostGroup) return;
@@ -2630,16 +2635,16 @@
             }
 
             function handleMove(e) {
+                if (activePointerId !== null && e.pointerId !== activePointerId) return;
                 if (rowDragging) {
-                    const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-                    if (typeof clientY === 'number') {
-                        updateRowDropIndicator(clientY);
+                    if (typeof e.clientY === 'number') {
+                        updateRowDropIndicator(e.clientY);
                     }
                     return;
                 }
                 if (bgDragging) {
                     const svg = bgDragSpace === 'LC' ? svgLC : svgHC;
-                    const loc = getMouseCoords(e, svg);
+                    const loc = getPointerCoords(e, svg);
                     lastBgMoveEvent = { loc, shiftKey: !!e.shiftKey };
                     applyBackgroundDrag(loc, !!e.shiftKey);
                     return;
@@ -2647,7 +2652,7 @@
                 if (!dragging) return;
                 dragChanged = true;
                 let svg = dragSpace === 'LC' ? svgLC : svgHC;
-                let loc = getMouseCoords(e, svg);
+                let loc = getPointerCoords(e, svg);
 
                 let targetObj = dragging.type === 'point' ? state[dragging.key] : state.handles[dragging.key];
 
@@ -2724,7 +2729,8 @@
                 updateAll();
             }
 
-            function finishDrag() {
+            function finishDrag(e) {
+                if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
                 if (rowDragging) {
                     finishRowDrag();
                     return;
@@ -2736,6 +2742,7 @@
                         pendingSnapshot = null;
                     }
                 }
+                activePointerId = null;
                 dragging = null;
                 bgDragging = false;
                 bgDragSpace = null;
@@ -2746,10 +2753,9 @@
                 svgHC.classList.remove('is-panning');
             }
 
-            window.addEventListener('mousemove', handleMove);
-            window.addEventListener('touchmove', handleMove, { passive: true });
-            window.addEventListener('mouseup', finishDrag);
-            window.addEventListener('touchend', finishDrag);
+            window.addEventListener('pointermove', handleMove);
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Shift' && bgDragging && lastBgMoveEvent) {
                     applyBackgroundDrag(lastBgMoveEvent.loc, true);
@@ -2909,8 +2915,9 @@
                     const sliderEl = stopsBar.querySelector('.active-steps-slider');
                     const numEl = stopsBar.querySelector('.active-steps-num');
 
-                    sliderEl.addEventListener('mousedown', beginPendingUndo);
-                    sliderEl.addEventListener('touchstart', beginPendingUndo, { passive: true });
+                    sliderEl.addEventListener('pointerdown', (e) => {
+                        if (isPrimaryPointerAction(e)) beginPendingUndo();
+                    });
                     sliderEl.addEventListener('input', (e) => {
                         beginPendingUndo();
                         state.steps = parseInt(e.target.value, 10);
@@ -2918,8 +2925,8 @@
                         updateAll();
                     });
                     sliderEl.addEventListener('change', commitPendingUndo);
-                    sliderEl.addEventListener('mouseup', commitPendingUndo);
-                    sliderEl.addEventListener('touchend', commitPendingUndo);
+                    sliderEl.addEventListener('pointerup', commitPendingUndo);
+                    sliderEl.addEventListener('pointercancel', commitPendingUndo);
 
                     numEl.addEventListener('focus', beginPendingUndo);
                     numEl.addEventListener('input', (e) => {
@@ -2968,17 +2975,15 @@
                 `;
                 dragBtn.addEventListener('click', (e) => e.stopPropagation());
                 if (canReorder) {
-                    dragBtn.addEventListener('mousedown', (e) => {
+                    dragBtn.addEventListener('pointerdown', (e) => {
+                        if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                         e.stopPropagation();
                         e.preventDefault();
-                        startRowDrag(rowIndex, e.clientY);
-                    });
-                    dragBtn.addEventListener('touchstart', (e) => {
-                        e.stopPropagation();
-                        if (e.touches && e.touches[0]) {
-                            startRowDrag(rowIndex, e.touches[0].clientY);
+                        if (dragBtn.setPointerCapture) {
+                            try { dragBtn.setPointerCapture(e.pointerId); } catch (_) {}
                         }
-                    }, { passive: true });
+                        startRowDrag(rowIndex, e.clientY, e.pointerId);
+                    });
                 }
                 mainRowLine.appendChild(dragBtn);
 
