@@ -891,32 +891,12 @@
             return Math.sign(c) * val;
         }
 
-        // Map out-of-gamut OKlch (l, c, h) to linear sRGB by reducing chroma at constant Lightness and Hue
-        function gamut_map_oklch_to_linear_srgb(l, c, h) {
-            if (l <= 0) return { r: 0, g: 0, b: 0 };
-            if (l >= 1) return { r: 1, g: 1, b: 1 };
-
-            const hRad = h * Math.PI / 180;
-            const cosH = Math.cos(hRad);
-            const sinH = Math.sin(hRad);
-            const eps = 1e-6;
-
-            let lin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-            if (
-                lin.r >= -eps && lin.r <= 1 + eps &&
-                lin.g >= -eps && lin.g <= 1 + eps &&
-                lin.b >= -eps && lin.b <= 1 + eps
-            ) {
-                return {
-                    r: Math.max(0, Math.min(1, lin.r)),
-                    g: Math.max(0, Math.min(1, lin.g)),
-                    b: Math.max(0, Math.min(1, lin.b))
-                };
-            }
-
+        // Binary-search the maximum in-gamut sRGB chroma along a fixed (l, cosH, sinH) ray
+        function findMaxSrgbChroma(l, maxC, cosH, sinH, iterations = 24) {
+            if (l <= 0 || l >= 1) return 0;
             let lo = 0;
-            let hi = Math.max(0, c);
-            for (let i = 0; i < 24; i++) {
+            let hi = Math.max(0, maxC);
+            for (let i = 0; i < iterations; i++) {
                 const mid = 0.5 * (lo + hi);
                 const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
                 if (
@@ -929,13 +909,54 @@
                     hi = mid;
                 }
             }
+            return lo;
+        }
 
-            lin = oklab_to_linear_srgb(l, lo * cosH, lo * sinH);
+        // Map out-of-gamut OKlch (l, c, h) into sRGB by reducing chroma at constant Lightness and Hue
+        function resolveSrgbGamutColor(l, c, h) {
+            if (l <= 0) return { l: 0, c: 0, h, lin: { r: 0, g: 0, b: 0 } };
+            if (l >= 1) return { l: 1, c: 0, h, lin: { r: 1, g: 1, b: 1 } };
+
+            const hRad = h * Math.PI / 180;
+            const cosH = Math.cos(hRad);
+            const sinH = Math.sin(hRad);
+            const eps = 1e-6;
+
+            const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
+            if (
+                rawLin.r >= -eps && rawLin.r <= 1 + eps &&
+                rawLin.g >= -eps && rawLin.g <= 1 + eps &&
+                rawLin.b >= -eps && rawLin.b <= 1 + eps
+            ) {
+                return {
+                    l,
+                    c,
+                    h,
+                    lin: {
+                        r: Math.max(0, Math.min(1, rawLin.r)),
+                        g: Math.max(0, Math.min(1, rawLin.g)),
+                        b: Math.max(0, Math.min(1, rawLin.b))
+                    }
+                };
+            }
+
+            const mappedC = findMaxSrgbChroma(l, c, cosH, sinH, 24);
+            const mappedLin = oklab_to_linear_srgb(l, mappedC * cosH, mappedC * sinH);
             return {
-                r: Math.max(0, Math.min(1, lin.r)),
-                g: Math.max(0, Math.min(1, lin.g)),
-                b: Math.max(0, Math.min(1, lin.b))
+                l,
+                c: mappedC,
+                h,
+                lin: {
+                    r: Math.max(0, Math.min(1, mappedLin.r)),
+                    g: Math.max(0, Math.min(1, mappedLin.g)),
+                    b: Math.max(0, Math.min(1, mappedLin.b))
+                }
             };
+        }
+
+        // Map out-of-gamut OKlch (l, c, h) to linear sRGB by reducing chroma at constant Lightness and Hue
+        function gamut_map_oklch_to_linear_srgb(l, c, h) {
+            return resolveSrgbGamutColor(l, c, h).lin;
         }
 
         function oklch_to_hex(l, c, h) {
@@ -1302,9 +1323,6 @@
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     confirmClrsExport();
-                } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeClrsExportDialog();
                 }
             });
 
@@ -1342,12 +1360,6 @@
 
             const cssPrefixInput = document.getElementById('css-var-prefix-input');
             cssPrefixInput.addEventListener('input', refreshCssExportPreview);
-            cssPrefixInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeCssExportDialog();
-                }
-            });
 
             document.getElementById('export-json-btn').addEventListener('click', exportConfigurationJson);
 
@@ -1366,15 +1378,22 @@
             document.getElementById('undo-btn').addEventListener('click', performUndo);
             document.getElementById('redo-btn').addEventListener('click', performRedo);
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !cssExportModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    closeCssExportDialog();
-                    return;
-                }
-                if (e.key === 'Escape' && !resetConfirmModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    closeResetDialog();
-                    return;
+                if (e.key === 'Escape') {
+                    if (!clrsExportModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeClrsExportDialog();
+                        return;
+                    }
+                    if (!cssExportModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeCssExportDialog();
+                        return;
+                    }
+                    if (!resetConfirmModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeResetDialog();
+                        return;
+                    }
                 }
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' && (document.activeElement.type === 'text' || document.activeElement.type === 'number')) {
@@ -1752,38 +1771,8 @@
             if (!appState.huePreservingGamut) {
                 return { l, c, h };
             }
-            if (l <= 0) return { l: 0, c: 0, h };
-            if (l >= 1) return { l: 1, c: 0, h };
-
-            const hRad = h * Math.PI / 180;
-            const cosH = Math.cos(hRad);
-            const sinH = Math.sin(hRad);
-            const eps = 1e-6;
-            const lin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-            if (
-                lin.r >= -eps && lin.r <= 1 + eps &&
-                lin.g >= -eps && lin.g <= 1 + eps &&
-                lin.b >= -eps && lin.b <= 1 + eps
-            ) {
-                return { l, c, h };
-            }
-
-            let lo = 0;
-            let hi = Math.max(0, c);
-            for (let i = 0; i < 24; i++) {
-                const mid = 0.5 * (lo + hi);
-                const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
-                if (
-                    test.r >= 0 && test.r <= 1 &&
-                    test.g >= 0 && test.g <= 1 &&
-                    test.b >= 0 && test.b <= 1
-                ) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
-            }
-            return { l, c: lo, h };
+            const mapped = resolveSrgbGamutColor(l, c, h);
+            return { l: mapped.l, c: mapped.c, h: mapped.h };
         }
 
         function formatCssOklch(p) {
@@ -2377,26 +2366,7 @@
                 }
 
                 if (appState.huePreservingGamut) {
-                    if (l <= 0 || l >= 1) {
-                        rowMaxC = 0;
-                    } else {
-                        let lo = 0;
-                        let hi = MAX_C;
-                        for (let i = 0; i < 20; i++) {
-                            const mid = 0.5 * (lo + hi);
-                            const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
-                            if (
-                                test.r >= 0 && test.r <= 1 &&
-                                test.g >= 0 && test.g <= 1 &&
-                                test.b >= 0 && test.b <= 1
-                            ) {
-                                lo = mid;
-                            } else {
-                                hi = mid;
-                            }
-                        }
-                        rowMaxC = lo;
-                    }
+                    rowMaxC = findMaxSrgbChroma(l, MAX_C, cosH, sinH, 20);
                     if (!uiState.valueCheck) {
                         const edgeLin = oklab_to_linear_srgb(l, rowMaxC * cosH, rowMaxC * sinH);
                         edgeSr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, edgeLin.r))))) * 255;
