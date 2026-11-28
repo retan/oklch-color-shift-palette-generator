@@ -596,11 +596,20 @@
             palettes: [createDefaultPaletteConfig()],
             activeIndex: 0,
             tonalScale: false,
-            huePreservingGamut: false
+            huePreservingGamut: false,
+            syncPaletteSteps: false
         };
 
         // Active palette reference for sidebar, 2D SVG editors, and 3D viewer
         let state = appState.palettes[0];
+
+        function synchronizePaletteStepsToActive() {
+            if (!appState.syncPaletteSteps) return;
+            const steps = appState.palettes[appState.activeIndex].steps;
+            appState.palettes.forEach(cfg => {
+                cfg.steps = steps;
+            });
+        }
 
         function saveSessionState() {
             try {
@@ -609,6 +618,7 @@
                     activeIndex: appState.activeIndex,
                     tonalScale: appState.tonalScale,
                     huePreservingGamut: appState.huePreservingGamut,
+                    syncPaletteSteps: appState.syncPaletteSteps,
                     palettes: appState.palettes.map(clonePaletteConfig)
                 };
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
@@ -630,7 +640,9 @@
                 appState.activeIndex = Math.max(0, Math.min(nextActive, appState.palettes.length - 1));
                 appState.tonalScale = Boolean(parsed.tonalScale);
                 appState.huePreservingGamut = Boolean(parsed.huePreservingGamut);
+                appState.syncPaletteSteps = typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false;
                 state = appState.palettes[appState.activeIndex];
+                synchronizePaletteStepsToActive();
             } catch (_) {
                 // Ignore corrupted session storage data
             }
@@ -760,7 +772,8 @@
                 palettes: appState.palettes.map(clonePaletteConfig),
                 activeIndex: appState.activeIndex,
                 tonalScale: appState.tonalScale,
-                huePreservingGamut: appState.huePreservingGamut
+                huePreservingGamut: appState.huePreservingGamut,
+                syncPaletteSteps: appState.syncPaletteSteps
             };
         }
 
@@ -770,7 +783,9 @@
             appState.activeIndex = Math.max(0, Math.min(snap.activeIndex, appState.palettes.length - 1));
             appState.tonalScale = Boolean(snap.tonalScale);
             appState.huePreservingGamut = Boolean(snap.huePreservingGamut);
+            appState.syncPaletteSteps = Boolean(snap.syncPaletteSteps);
             state = appState.palettes[appState.activeIndex];
+            synchronizePaletteStepsToActive();
         }
 
         function snapshotsEqual(a, b) {
@@ -878,6 +893,7 @@
             appState.activeIndex = 0;
             appState.tonalScale = false;
             appState.huePreservingGamut = false;
+            appState.syncPaletteSteps = false;
             uiState.valueCheck = false;
             state = appState.palettes[0];
 
@@ -2081,7 +2097,7 @@
             const rawHandles = (raw.handles && typeof raw.handles === 'object') ? raw.handles : {};
             const rawLocked = (raw.locked && typeof raw.locked === 'object') ? raw.locked : {};
             const rawSteps = parseInt(raw.steps, 10);
-            const steps = Number.isFinite(rawSteps) ? Math.max(3, Math.min(256, rawSteps)) : def.steps;
+            const steps = Number.isFinite(rawSteps) ? Math.max(3, Math.min(32, rawSteps)) : def.steps;
             const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 48) : '';
 
             return {
@@ -2111,6 +2127,7 @@
                 activeIndex: appState.activeIndex,
                 tonalScale: appState.tonalScale,
                 huePreservingGamut: appState.huePreservingGamut,
+                syncPaletteSteps: appState.syncPaletteSteps,
                 palettes: appState.palettes.map(clonePaletteConfig)
             };
             const payload = JSON.stringify(data, null, 2);
@@ -2160,7 +2177,9 @@
                     if (typeof parsed.huePreservingGamut === 'boolean') {
                         appState.huePreservingGamut = parsed.huePreservingGamut;
                     }
+                    appState.syncPaletteSteps = typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false;
                     state = appState.palettes[appState.activeIndex];
+                    synchronizePaletteStepsToActive();
                     updateAll();
                 } catch (err) {
                     showToast(`Failed to import JSON configuration: ${err.message}`);
@@ -3120,6 +3139,28 @@
             swatchesEl.appendChild(frag);
         }
 
+        function setActivePaletteSteps(steps) {
+            state.steps = steps;
+            if (appState.syncPaletteSteps) {
+                appState.palettes.forEach(cfg => {
+                    cfg.steps = steps;
+                });
+            }
+        }
+
+        function updatePaletteStepsSyncToggle(toggle) {
+            const synchronized = Boolean(appState.syncPaletteSteps);
+            const label = synchronized
+                ? 'Disable synchronized stop counts'
+                : 'Synchronize stop counts across palettes';
+            toggle.classList.toggle('hidden', appState.palettes.length <= 1);
+            toggle.setAttribute('aria-label', label);
+            toggle.setAttribute('aria-pressed', String(synchronized));
+            toggle.title = label;
+            toggle.querySelector('.palette-steps-linked-icon').style.display = synchronized ? '' : 'none';
+            toggle.querySelector('.palette-steps-unlinked-icon').style.display = synchronized ? 'none' : '';
+        }
+
         // Render all palette rows and the "+ Add palette" placeholder row in the expanded drawer
         function renderAllPaletteRows(activePalette, skipStepsInput = false, activeOnly = false, frameCache = null) {
             const listContainer = document.getElementById('palettes-list');
@@ -3147,8 +3188,10 @@
                         }
                         const sliderEl = rowEl.querySelector('.active-steps-slider');
                         const numEl = rowEl.querySelector('.active-steps-num');
+                        const syncToggle = rowEl.querySelector('.palette-steps-sync-toggle');
                         if (sliderEl) sliderEl.value = cfg.steps;
                         if (numEl && !skipStepsInput) numEl.value = cfg.steps;
+                        if (syncToggle) updatePaletteStepsSyncToggle(syncToggle);
                     } else {
                         const nameLabelEl = rowEl.querySelector('.inactive-palette-name');
                         if (nameLabelEl) {
@@ -3197,8 +3240,18 @@
                         </div>
                         <div class="flex items-center gap-3 flex-1 min-w-[200px] justify-start">
                             <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
-                            <input type="range" min="3" max="256" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
-                            <input type="number" min="3" max="256" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                            <input type="range" min="3" max="32" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
+                            <input type="number" min="3" max="32" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                            <button type="button" class="palette-steps-sync-toggle shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500" aria-pressed="false" aria-label="Synchronize stop counts across palettes" title="Synchronize stop counts across palettes">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <g class="palette-steps-linked-icon" style="display:none">
+                                        <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 14 21.07l1.72-1.72" />
+                                    </g>
+                                    <g class="palette-steps-unlinked-icon">
+                                        <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 14 21.07l1.72-1.72M3 3l18 18" />
+                                    </g>
+                                </svg>
+                            </button>
                         </div>
                     `;
 
@@ -3226,15 +3279,24 @@
 
                     const sliderEl = stopsBar.querySelector('.active-steps-slider');
                     const numEl = stopsBar.querySelector('.active-steps-num');
+                    const syncToggle = stopsBar.querySelector('.palette-steps-sync-toggle');
+                    updatePaletteStepsSyncToggle(syncToggle);
+                    syncToggle.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        recordImmediateUndo();
+                        appState.syncPaletteSteps = !appState.syncPaletteSteps;
+                        synchronizePaletteStepsToActive();
+                        updateAll();
+                    });
 
                     sliderEl.addEventListener('pointerdown', (e) => {
                         if (isPrimaryPointerAction(e)) beginPendingUndo();
                     });
                     sliderEl.addEventListener('input', (e) => {
                         beginPendingUndo();
-                        state.steps = parseInt(e.target.value, 10);
+                        setActivePaletteSteps(parseInt(e.target.value, 10));
                         numEl.value = state.steps;
-                        scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
+                        scheduleInteractiveUpdate({ activeOnly: !appState.syncPaletteSteps, isDragging: true, deferSave: true });
                     });
                     const finishStepsSlider = () => {
                         flushInteractiveUpdateIfNeeded();
@@ -3248,16 +3310,16 @@
                     numEl.addEventListener('input', (e) => {
                         let v = parseInt(e.target.value, 10);
                         if (Number.isNaN(v)) return;
-                        v = Math.max(3, Math.min(256, v));
-                        state.steps = v;
+                        v = Math.max(3, Math.min(32, v));
+                        setActivePaletteSteps(v);
                         sliderEl.value = v;
                         updateAll(null, true);
                     });
                     numEl.addEventListener('blur', () => {
                         let v = parseInt(numEl.value, 10);
                         if (Number.isNaN(v) || v < 3) v = 3;
-                        if (v > 256) v = 256;
-                        state.steps = v;
+                        if (v > 32) v = 32;
+                        setActivePaletteSteps(v);
                         sliderEl.value = v;
                         numEl.value = v;
                         commitPendingUndo();
