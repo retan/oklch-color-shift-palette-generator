@@ -1960,10 +1960,12 @@
                     paletteSegment = String(rowIndex + 1);
                 }
 
+                const swatchNumberWidth = String(palette.length).length;
                 palette.forEach((p, i) => {
+                    const swatchNumber = String(i + 1).padStart(swatchNumberWidth, '0');
                     const baseName = paletteSegment
-                        ? `--${prefix}-${paletteSegment}-${i + 1}`
-                        : `--${prefix}-${i + 1}`;
+                        ? `--${prefix}-${paletteSegment}-${swatchNumber}`
+                        : `--${prefix}-${swatchNumber}`;
 
                     let roleComment = '';
                     if (i === 0) roleComment = ' /* Start */';
