@@ -544,6 +544,7 @@
 
         function createDefaultPaletteConfig() {
             return {
+                name: '',
                 dark: { l: 0.2, c: 0.12, h: 260 },
                 mid: { l: 0.6, c: 0.35, h: 320 },
                 light: { l: 0.95, c: 0.08, h: 50 },
@@ -560,6 +561,7 @@
 
         function clonePaletteConfig(cfg) {
             return {
+                name: typeof cfg.name === 'string' ? cfg.name : '',
                 dark: { ...cfg.dark },
                 mid: { ...cfg.mid },
                 light: { ...cfg.light },
@@ -572,6 +574,20 @@
                 locked: { ...cfg.locked },
                 steps: cfg.steps
             };
+        }
+
+        function getPaletteDisplayName(cfg, index) {
+            const trimmed = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
+            return trimmed || `Palette #${index + 1}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         const appState = {
@@ -1563,6 +1579,16 @@
             if (!minStripEl) return;
             const frag = document.createDocumentFragment();
 
+            const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
+            if (trimmedName || appState.palettes.length > 1) {
+                const nameTag = document.createElement('span');
+                const label = getPaletteDisplayName(cfg, appState.activeIndex);
+                nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
+                nameTag.textContent = label;
+                nameTag.title = `Active palette: ${label}`;
+                frag.appendChild(nameTag);
+            }
+
             activePalette.forEach((p, i) => {
                 const hex = oklch_to_hex(p.l, p.c, p.h);
                 const previewHex = getPreviewHex(p.l, p.c, p.h);
@@ -1607,7 +1633,9 @@
         function addPaletteRow() {
             recordImmediateUndo();
             const lastCfg = appState.palettes[appState.palettes.length - 1];
-            appState.palettes.push(clonePaletteConfig(lastCfg));
+            const cloned = clonePaletteConfig(lastCfg);
+            cloned.name = '';
+            appState.palettes.push(cloned);
             appState.activeIndex = appState.palettes.length - 1;
             state = appState.palettes[appState.activeIndex];
             updateAll();
@@ -1793,30 +1821,46 @@
             return `oklch(${lStr} ${cStr} ${hStr})`;
         }
 
-        function sanitizeCssVarPrefix(raw) {
-            const cleaned = (raw || '')
+        function sanitizeCssIdentifier(raw) {
+            return (raw || '')
                 .trim()
                 .replace(/^--+/, '')
                 .toLowerCase()
                 .replace(/[^a-z0-9_-]+/g, '-')
                 .replace(/^-+|-+$/g, '');
-            return cleaned || 'palette';
+        }
+
+        function sanitizeCssVarPrefix(raw) {
+            return sanitizeCssIdentifier(raw) || 'palette';
         }
 
         function buildCssVariablesOutput(format = cssExportFormat, rawPrefix = 'palette') {
             const prefix = sanitizeCssVarPrefix(rawPrefix);
             const multiPalette = appState.palettes.length > 1;
+            const usedPaletteSlugs = new Set();
             const lines = [':root {'];
             let totalVars = 0;
 
             appState.palettes.forEach((cfg, rowIndex) => {
                 const palette = generatePalette(cfg);
                 if (rowIndex > 0) lines.push('');
-                lines.push(`  /* Palette #${rowIndex + 1} (${palette.length} stops) */`);
+                lines.push(`  /* ${getPaletteDisplayName(cfg, rowIndex)} (${palette.length} stops) */`);
+
+                const rawSlug = sanitizeCssIdentifier(cfg.name);
+                let paletteSegment = '';
+                if (rawSlug) {
+                    paletteSegment = rawSlug;
+                    if (usedPaletteSlugs.has(paletteSegment)) {
+                        paletteSegment = `${rawSlug}-${rowIndex + 1}`;
+                    }
+                    usedPaletteSlugs.add(paletteSegment);
+                } else if (multiPalette) {
+                    paletteSegment = String(rowIndex + 1);
+                }
 
                 palette.forEach((p, i) => {
-                    const baseName = multiPalette
-                        ? `--${prefix}-${rowIndex + 1}-${i + 1}`
+                    const baseName = paletteSegment
+                        ? `--${prefix}-${paletteSegment}-${i + 1}`
                         : `--${prefix}-${i + 1}`;
 
                     let roleComment = '';
@@ -1946,8 +1990,10 @@
             const rawLocked = (raw.locked && typeof raw.locked === 'object') ? raw.locked : {};
             const rawSteps = parseInt(raw.steps, 10);
             const steps = Number.isFinite(rawSteps) ? Math.max(3, Math.min(256, rawSteps)) : def.steps;
+            const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 48) : '';
 
             return {
+                name,
                 dark: sanitizePoint(raw.dark, def.dark),
                 mid: sanitizePoint(raw.mid, def.mid),
                 light: sanitizePoint(raw.light, def.light),
@@ -2477,12 +2523,13 @@
                                        `<circle cx="${hx}" cy="${hy}" class="ghost-inner-point" fill="${hex}" />`;
                     });
 
+                    const ghostTitle = escapeHtml(getPaletteDisplayName(cfg, idx));
                     lcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
-                                   `<title>Palette #${idx + 1} (Click to select)</title>` +
+                                   `<title>${ghostTitle} (Click to select)</title>` +
                                    `<path d="${lcD1}" class="ghost-hit-curve" /><path d="${lcD2}" class="ghost-hit-curve" />` +
                                    `<path d="${lcD1}" class="curve-1" /><path d="${lcD2}" class="curve-2" />${lcStopsHtml}</g>`;
                     hcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
-                                   `<title>Palette #${idx + 1} (Click to select)</title>` +
+                                   `<title>${ghostTitle} (Click to select)</title>` +
                                    `<path d="${hcD1}" class="ghost-hit-curve" /><path d="${hcD2}" class="ghost-hit-curve" />` +
                                    `<path d="${hcD1}" class="curve-1" /><path d="${hcD2}" class="curve-2" />${hcStopsHtml}</g>`;
                 });
@@ -2986,10 +3033,21 @@
                     if (badgeCountEl) badgeCountEl.textContent = cfg.steps;
 
                     if (isSelected) {
+                        const nameEl = rowEl.querySelector('.active-palette-name-input');
+                        if (nameEl && document.activeElement !== nameEl) {
+                            nameEl.value = cfg.name || '';
+                        }
                         const sliderEl = rowEl.querySelector('.active-steps-slider');
                         const numEl = rowEl.querySelector('.active-steps-num');
                         if (sliderEl) sliderEl.value = cfg.steps;
                         if (numEl && !skipStepsInput) numEl.value = cfg.steps;
+                    } else {
+                        const nameLabelEl = rowEl.querySelector('.inactive-palette-name');
+                        if (nameLabelEl) {
+                            const trimmed = typeof cfg.name === 'string' ? cfg.name.trim() : '';
+                            nameLabelEl.textContent = trimmed;
+                            nameLabelEl.classList.toggle('hidden', !trimmed);
+                        }
                     }
 
                     const swatchesEl = rowEl.querySelector('.swatches-strip');
@@ -3019,16 +3077,44 @@
                 }`;
                 rowEl.addEventListener('click', () => selectPaletteRow(rowIndex));
 
-                // Display Color Stops slider inside the active palette card only
+                // Display Palette Name & Color Stops inside the active palette card only
                 if (isSelected) {
                     const stopsBar = document.createElement('div');
-                    stopsBar.className = 'flex items-center gap-3 pb-1.5 border-b border-slate-700/60 cursor-default';
+                    stopsBar.className = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-1.5 border-b border-slate-700/60 cursor-default';
                     stopsBar.addEventListener('click', (e) => e.stopPropagation());
                     stopsBar.innerHTML = `
-                        <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
-                        <input type="range" min="3" max="256" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
-                        <input type="number" min="3" max="256" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <label class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
+                            <input type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div class="flex items-center gap-3 flex-1 min-w-[200px] justify-start">
+                            <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
+                            <input type="range" min="3" max="256" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
+                            <input type="number" min="3" max="256" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                        </div>
                     `;
+
+                    const nameEl = stopsBar.querySelector('.active-palette-name-input');
+                    nameEl.value = cfg.name || '';
+                    nameEl.addEventListener('focus', beginPendingUndo);
+                    nameEl.addEventListener('input', (e) => {
+                        state.name = e.target.value.slice(0, 48);
+                        saveSessionState();
+                    });
+                    nameEl.addEventListener('blur', () => {
+                        const trimmed = nameEl.value.trim().slice(0, 48);
+                        state.name = trimmed;
+                        nameEl.value = trimmed;
+                        commitPendingUndo();
+                        updateAll();
+                    });
+                    nameEl.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === 'Escape') {
+                            e.preventDefault();
+                            if (e.key === 'Escape') e.stopPropagation();
+                            e.target.blur();
+                        }
+                    });
 
                     const sliderEl = stopsBar.querySelector('.active-steps-slider');
                     const numEl = stopsBar.querySelector('.active-steps-num');
@@ -3074,6 +3160,12 @@
                     });
 
                     rowEl.appendChild(stopsBar);
+                } else {
+                    const trimmedName = typeof cfg.name === 'string' ? cfg.name.trim() : '';
+                    const nameLabel = document.createElement('div');
+                    nameLabel.className = `inactive-palette-name text-xs font-semibold text-slate-300 truncate px-0.5${trimmedName ? '' : ' hidden'}`;
+                    nameLabel.textContent = trimmedName;
+                    rowEl.appendChild(nameLabel);
                 }
 
                 // Main Content Line: Drag Grip + Badge + Swatches Strip + Optional Delete Button
@@ -3132,7 +3224,7 @@
                 if (appState.palettes.length > 1) {
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
-                    delBtn.title = `Delete Palette #${rowIndex + 1}`;
+                    delBtn.title = `Delete ${getPaletteDisplayName(cfg, rowIndex)}`;
                     delBtn.className = 'shrink-0 p-2 rounded-lg bg-slate-900/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/80 hover:border-red-500/40 transition-colors';
                     delBtn.innerHTML = `
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
