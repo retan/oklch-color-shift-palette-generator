@@ -1,6 +1,6 @@
 # OKlch Color Shift Palette Generator
 
-An interactive, browser-based color palette studio specifically designed to create complex palettes with expressive **hue and chroma shifts**. Built around the **OKlch** and **OKlab** perceptual color spaces, it lets you sculpt smooth, perceptually uniform color ramps using 2D cross-section Bezier editors, inspect sRGB gamut boundaries, view palettes in an interactive 3D cylindrical space, manage multiple palette rows side by side, and export directly to **Infinite Painter** (`.clrs`), **CSS Custom Properties** (`.css`), or **JSON**.
+An interactive, browser-based color palette studio specifically designed to create complex palettes with expressive **hue and chroma shifts**. Built around the **OKlch** and **OKlab** perceptual color spaces, it lets you sculpt smooth, perceptually uniform color ramps using 2D cross-section Bezier editors, inspect sRGB gamut boundaries, view palettes in an interactive 3D cylindrical space, manage multiple palette rows side by side, and export directly to **Adobe Swatch Exchange** (`.ase`), **Infinite Painter** (`.clrs`), **CSS Custom Properties** (`.css`), or **JSON**.
 
 > **Live Demo:** [Demo](https://retan.github.io/oklch-color-shift-palette-generator/)
 
@@ -29,9 +29,10 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Multi-Palette Management, Naming & Drag Reordering:** Create multiple independent palette rows (**Add palette** clones the previous row as a starting point), give each palette a custom name (used in row headers, ghost tooltips, and CSS variable names), click any row to select it for editing, customize per-palette stop counts on the active card, optionally synchronize stop counts across all palettes with the link toggle (off by default), drag the six-dot grip handle on the left of any row to reorder palettes vertically, and delete extra rows.
   - **Click-to-Copy Swatches:** Click any output color swatch—in either the minimized strip or the expanded palette rows—to copy its uppercase hex code to the clipboard.
   - **Interactive Ghost Curves & Stop Markers:** Non-selected palettes remain visible at $25\%$ opacity (both curves and stop markers) across both 2D editors and the 3D cylinder view so you can compare and harmonize ramps—hovering highlights an inactive curve in the 2D editors, and clicking any inactive curve or stop marker in either 2D editor or the 3D space switches directly to that palette row.
-- **Session Auto-Save, Undo / Redo, Config JSON, CSS & Infinite Painter Export:**
+- **Session Auto-Save, Undo / Redo, Config JSON, Adobe, CSS & Infinite Painter Export:**
   - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, stop counts and their synchronization setting, locks, middle-handle link states, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
   - Multi-step **Undo** (`Ctrl+Z` / `Cmd+Z`) and **Redo** (`Ctrl+Y` / `Cmd+Shift+Z`) up to $50$ steps.
+  - **Export Adobe Swatch Exchange (`.ase`):** Export all palette rows into one `.ase` file. Each group is named `<prefix>-<palette name>` and its swatches `<prefix>-<palette name>-<zero-padded number>`. Choose the prefix and export colors as **Normal**, **Global**, or **Spot** swatches. The live preview shows compact grouped swatches with names and colors in tooltips.
   - **Export CSS Custom Properties (`.css`):** Opens a live preview dialog to export all palette rows as `:root` CSS variables in `oklch()`, `hex`, or `Both` formats with a customizable `--prefix` (respecting active **Gamut Mapping**), plus one-click **Copy CSS** and **Download `.css`**.
   - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration (all rows, stops, Bezier handles and link states, lock states, stop counts and synchronization setting, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime.
   - **Export Infinite Painter (`.clrs`):** Opens a naming dialog where you can enter a custom **Palette Name** (defaulting to `Color Shift`) saved into the `.clrs` file's `name` property so Infinite Painter displays your chosen title, exporting all palette rows together into a single `<palette_name>.clrs` file across desktop, tablet, and mobile browsers.
@@ -74,7 +75,7 @@ This project is a zero-build, single-file web application.
 ## Built With
 
 - **HTML5 Canvas & Inline SVG** — 2D color space gradients, sRGB gamut overlays, interactive Bezier editors, and clickable ghost curve layers
-- **Vanilla JavaScript (ES6+)** — OKlch/OKlab color math, hue-preserving sRGB gamut mapping, arc-length and tonal-weighted sampling, `localStorage` persistence, CSS custom properties export, JSON serialization, and `.clrs` export
+- **Vanilla JavaScript (ES6+)** — OKlch/OKlab color math, hue-preserving sRGB gamut mapping, arc-length and tonal-weighted sampling, `localStorage` persistence, Adobe Swatch Exchange and CSS exports, JSON serialization, and `.clrs` export
 - **Three.js** — Interactive 3D cylindrical space visualization with raycasted ghost curve selection
 - **Tailwind CSS** — Responsive UI styling
 - **Web App Manifest & Service Worker** — Installable PWA support with offline caching

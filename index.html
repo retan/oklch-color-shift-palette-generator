@@ -275,6 +275,56 @@
         </div>
     </div>
 
+    <!-- Adobe Swatch Exchange Export Dialog -->
+    <div id="ase-export-modal" role="dialog" aria-modal="true" aria-labelledby="ase-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] p-5 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="ase-export-modal-title" class="text-base font-bold text-slate-100">Export Adobe Swatch Exchange</h3>
+                    <p class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
+                </div>
+                <button type="button" id="ase-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+                <div class="space-y-1.5">
+                    <label for="ase-swatch-prefix-input" class="block text-xs font-semibold text-slate-300">Swatch Name Prefix</label>
+                    <input type="text" id="ase-swatch-prefix-input" value="Swatch" placeholder="Swatch" maxlength="128" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="space-y-1.5">
+                    <label for="ase-swatch-type-select" class="block text-xs font-semibold text-slate-300">Swatch Type</label>
+                    <select id="ase-swatch-type-select" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500">
+                        <option value="normal">Normal</option>
+                        <option value="global">Global</option>
+                        <option value="spot">Spot</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 shrink-0">
+                <h4 class="text-xs font-semibold text-slate-300">Export Preview</h4>
+                <span id="ase-export-count" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+            <div id="ase-export-preview" aria-label="Adobe Swatch Exchange export preview" class="min-h-0 flex-1 overflow-y-auto space-y-3 pr-1"></div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1 shrink-0">
+                <button type="button" id="ase-export-close-btn" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors">
+                    Close
+                </button>
+                <button type="button" id="ase-export-download-btn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold border border-blue-500 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Download .ase</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Top Area: Controls and Editors -->
     <div class="flex flex-col flex-1 min-h-0 lg:flex-row lg:overflow-hidden">
 
@@ -512,6 +562,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
                     <span>Export Infinite Painter (.clrs)</span>
+                </button>
+                <button id="export-ase-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Export Adobe ASE</span>
                 </button>
                 <button id="export-css-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1488,6 +1544,19 @@
             const cssPrefixInput = document.getElementById('css-var-prefix-input');
             cssPrefixInput.addEventListener('input', refreshCssExportPreview);
 
+            // Adobe Swatch Exchange export dialog
+            document.getElementById('export-ase-btn').addEventListener('click', openAseExportDialog);
+            document.getElementById('ase-export-close-x').addEventListener('click', closeAseExportDialog);
+            document.getElementById('ase-export-close-btn').addEventListener('click', closeAseExportDialog);
+            document.getElementById('ase-export-download-btn').addEventListener('click', downloadAseExport);
+
+            const aseExportModal = document.getElementById('ase-export-modal');
+            aseExportModal.addEventListener('click', (e) => {
+                if (e.target === aseExportModal) closeAseExportDialog();
+            });
+            document.getElementById('ase-swatch-prefix-input').addEventListener('input', refreshAseExportPreview);
+            document.getElementById('ase-swatch-type-select').addEventListener('change', refreshAseExportPreview);
+
             document.getElementById('export-json-btn').addEventListener('click', exportConfigurationJson);
 
             const importJsonBtn = document.getElementById('import-json-btn');
@@ -1514,6 +1583,11 @@
                     if (!cssExportModal.classList.contains('hidden')) {
                         e.preventDefault();
                         closeCssExportDialog();
+                        return;
+                    }
+                    if (!aseExportModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeAseExportDialog();
                         return;
                     }
                     if (!resetConfirmModal.classList.contains('hidden')) {
@@ -1901,6 +1975,171 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function openAseExportDialog() {
+            const modal = document.getElementById('ase-export-modal');
+            const prefixInput = document.getElementById('ase-swatch-prefix-input');
+            if (!modal || !prefixInput) return;
+            refreshAseExportPreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => prefixInput.focus());
+        }
+
+        function closeAseExportDialog() {
+            const modal = document.getElementById('ase-export-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function refreshAseExportPreview() {
+            const prefixInput = document.getElementById('ase-swatch-prefix-input');
+            const typeSelect = document.getElementById('ase-swatch-type-select');
+            const previewEl = document.getElementById('ase-export-preview');
+            const countEl = document.getElementById('ase-export-count');
+            if (!prefixInput || !typeSelect || !previewEl || !countEl) return;
+
+            const prefix = prefixInput.value.trim() || 'Swatch';
+            const selectedType = typeSelect.options[typeSelect.selectedIndex].textContent;
+            let totalSwatches = 0;
+            const fragment = document.createDocumentFragment();
+
+            appState.palettes.forEach((cfg, rowIndex) => {
+                const palette = generatePalette(cfg);
+                const paletteName = getPaletteDisplayName(cfg, rowIndex);
+                const groupName = `${prefix}-${paletteName}`;
+                const numberWidth = Math.max(2, String(palette.length).length);
+                const group = document.createElement('section');
+                group.className = 'p-3 rounded-xl bg-slate-950/70 border border-slate-800';
+                group.title = groupName;
+
+                const heading = document.createElement('h5');
+                heading.className = 'mb-2 text-xs font-semibold text-slate-200 truncate';
+                heading.textContent = groupName;
+                heading.title = groupName;
+                group.appendChild(heading);
+
+                const swatches = document.createElement('div');
+                swatches.className = 'flex flex-wrap gap-1.5';
+                palette.forEach((color, i) => {
+                    const swatchName = `${prefix}-${paletteName}-${String(i + 1).padStart(numberWidth, '0')}`;
+                    const hex = oklch_to_hex(color.l, color.c, color.h).toUpperCase();
+                    const swatch = document.createElement('div');
+                    swatch.className = 'h-5 w-5 shrink-0 rounded border border-white/10 cursor-help';
+                    swatch.title = `${groupName} / ${swatchName} — ${hex}`;
+                    swatch.setAttribute('role', 'img');
+                    swatch.setAttribute('aria-label', `${groupName}, ${swatchName}, ${hex}`);
+                    swatch.style.backgroundColor = hex;
+                    swatches.appendChild(swatch);
+                });
+                group.appendChild(swatches);
+                fragment.appendChild(group);
+                totalSwatches += palette.length;
+            });
+
+            previewEl.replaceChildren(fragment);
+            countEl.textContent = `${appState.palettes.length} groups · ${totalSwatches} swatches · ${selectedType}`;
+        }
+
+        function encodeAseString(value) {
+            const text = String(value).replace(/\0/g, '');
+            if (text.length + 1 > 0xFFFF) {
+                throw new RangeError('ASE names cannot exceed 65,534 UTF-16 code units.');
+            }
+            const bytes = new Uint8Array(2 + (text.length + 1) * 2);
+            const view = new DataView(bytes.buffer);
+            view.setUint16(0, text.length + 1, false);
+            for (let i = 0; i < text.length; i++) {
+                view.setUint16(2 + i * 2, text.charCodeAt(i), false);
+            }
+            return bytes;
+        }
+
+        function encodeAseChunk(type, payload) {
+            const chunk = new Uint8Array(6 + payload.length);
+            const view = new DataView(chunk.buffer);
+            view.setUint16(0, type, false);
+            view.setUint32(2, payload.length, false);
+            chunk.set(payload, 6);
+            return chunk;
+        }
+
+        function encodeAseFloat32(value) {
+            const bytes = new Uint8Array(4);
+            new DataView(bytes.buffer).setFloat32(0, value, false);
+            return bytes;
+        }
+
+        function buildAseExportBytes(rawPrefix, rawSwatchType) {
+            const prefix = rawPrefix.trim() || 'Swatch';
+            const aseSwatchTypeCodes = { global: 0, spot: 1, normal: 2 };
+            const swatchType = aseSwatchTypeCodes[rawSwatchType];
+            if (swatchType === undefined) {
+                throw new Error(`Unsupported ASE swatch type: ${rawSwatchType}`);
+            }
+
+            const chunks = [];
+            appState.palettes.forEach((cfg, rowIndex) => {
+                const paletteName = getPaletteDisplayName(cfg, rowIndex);
+                const groupName = `${prefix}-${paletteName}`;
+                const palette = generatePalette(cfg);
+                const numberWidth = Math.max(2, String(palette.length).length);
+                chunks.push(encodeAseChunk(0xC001, encodeAseString(groupName)));
+
+                palette.forEach((color, i) => {
+                    const hex = oklch_to_hex(color.l, color.c, color.h);
+                    const red = parseInt(hex.slice(1, 3), 16) / 255;
+                    const green = parseInt(hex.slice(3, 5), 16) / 255;
+                    const blue = parseInt(hex.slice(5, 7), 16) / 255;
+                    const name = `${prefix}-${paletteName}-${String(i + 1).padStart(numberWidth, '0')}`;
+                    const payload = new Uint8Array([
+                        ...encodeAseString(name),
+                        0x52, 0x47, 0x42, 0x20,
+                        ...encodeAseFloat32(red),
+                        ...encodeAseFloat32(green),
+                        ...encodeAseFloat32(blue),
+                        (swatchType >> 8) & 0xFF,
+                        swatchType & 0xFF
+                    ]);
+                    chunks.push(encodeAseChunk(0x0001, payload));
+                });
+
+                chunks.push(encodeAseChunk(0xC002, new Uint8Array(0)));
+            });
+
+            const chunkCount = chunks.length;
+            const fileLength = 12 + chunks.reduce((total, chunk) => total + chunk.length, 0);
+            const file = new Uint8Array(fileLength);
+            file.set([0x41, 0x53, 0x45, 0x46], 0);
+            const headerView = new DataView(file.buffer);
+            headerView.setUint16(4, 1, false);
+            headerView.setUint16(6, 0, false);
+            headerView.setUint32(8, chunkCount, false);
+
+            let offset = 12;
+            chunks.forEach(chunk => {
+                file.set(chunk, offset);
+                offset += chunk.length;
+            });
+            return file;
+        }
+
+        function downloadAseExport() {
+            const prefixInput = document.getElementById('ase-swatch-prefix-input');
+            const typeSelect = document.getElementById('ase-swatch-type-select');
+            const bytes = buildAseExportBytes(prefixInput.value, typeSelect.value);
+            const blob = new Blob([bytes], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'color-palettes.ase';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            closeAseExportDialog();
         }
 
         // CSS Custom Properties (oklch() and hex) Export Helpers & Dialog
