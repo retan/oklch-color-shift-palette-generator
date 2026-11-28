@@ -569,6 +569,12 @@
                     </svg>
                     <span>Export Adobe ASE</span>
                 </button>
+                <button id="export-png-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Export PNG Swatch Cards</span>
+                </button>
                 <button id="export-css-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
@@ -1556,6 +1562,7 @@
             });
             document.getElementById('ase-swatch-prefix-input').addEventListener('input', refreshAseExportPreview);
             document.getElementById('ase-swatch-type-select').addEventListener('change', refreshAseExportPreview);
+            document.getElementById('export-png-btn').addEventListener('click', exportPaletteSwatchCardsPng);
 
             document.getElementById('export-json-btn').addEventListener('click', exportConfigurationJson);
 
@@ -2140,6 +2147,56 @@
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             closeAseExportDialog();
+        }
+
+        function buildPaletteSwatchCardsCanvas() {
+            const paletteRows = appState.palettes.map(cfg => generatePalette(cfg));
+            const swatchSize = 24;
+            const horizontalGap = 4;
+            const verticalGap = 8;
+            const padding = 8;
+            const maxSwatches = Math.max(0, ...paletteRows.map(palette => palette.length));
+            const canvas = document.createElement('canvas');
+            canvas.width = padding * 2 + maxSwatches * swatchSize + Math.max(0, maxSwatches - 1) * horizontalGap;
+            canvas.height = padding * 2 + paletteRows.length * swatchSize + Math.max(0, paletteRows.length - 1) * verticalGap;
+
+            const context = canvas.getContext('2d');
+            if (!context) {
+                showToast('Unable to create the PNG swatch cards.');
+                return null;
+            }
+
+            paletteRows.forEach((palette, rowIndex) => {
+                palette.forEach((color, swatchIndex) => {
+                    context.fillStyle = oklch_to_hex(color.l, color.c, color.h);
+                    context.fillRect(
+                        padding + swatchIndex * (swatchSize + horizontalGap),
+                        padding + rowIndex * (swatchSize + verticalGap),
+                        swatchSize,
+                        swatchSize
+                    );
+                });
+            });
+            return canvas;
+        }
+
+        function exportPaletteSwatchCardsPng() {
+            const canvas = buildPaletteSwatchCardsCanvas();
+            if (!canvas) return;
+            canvas.toBlob(blob => {
+                if (!blob) {
+                    showToast('Failed to generate the PNG swatch cards.');
+                    return;
+                }
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'oklch-swatch-cards.png';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }, 'image/png');
         }
 
         // CSS Custom Properties (oklch() and hex) Export Helpers & Dialog

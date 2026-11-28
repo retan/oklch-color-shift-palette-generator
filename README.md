@@ -1,6 +1,6 @@
 # OKlch Color Shift Palette Generator
 
-An interactive, browser-based color palette studio specifically designed to create complex palettes with expressive **hue and chroma shifts**. Built around the **OKlch** and **OKlab** perceptual color spaces, it lets you sculpt smooth, perceptually uniform color ramps using 2D cross-section Bezier editors, inspect sRGB gamut boundaries, view palettes in an interactive 3D cylindrical space, manage multiple palette rows side by side, and export directly to **Adobe Swatch Exchange** (`.ase`), **Infinite Painter** (`.clrs`), **CSS Custom Properties** (`.css`), or **JSON**.
+An interactive, browser-based color palette studio specifically designed to create complex palettes with expressive **hue and chroma shifts**. Built around the **OKlch** and **OKlab** perceptual color spaces, it lets you sculpt smooth, perceptually uniform color ramps using 2D cross-section Bezier editors, inspect sRGB gamut boundaries, view palettes in an interactive 3D cylindrical space, manage multiple palette rows side by side, and export directly to **Adobe Swatch Exchange** (`.ase`), **PNG swatch cards**, **Infinite Painter** (`.clrs`), **CSS Custom Properties** (`.css`), or **JSON**.
 
 > **Live Demo:** [Demo](https://retan.github.io/oklch-color-shift-palette-generator/)
 
@@ -33,6 +33,7 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, stop counts and their synchronization setting, locks, middle-handle link states, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
   - Multi-step **Undo** (`Ctrl+Z` / `Cmd+Z`) and **Redo** (`Ctrl+Y` / `Cmd+Shift+Z`) up to $50$ steps.
   - **Export Adobe Swatch Exchange (`.ase`):** Export all palette rows into one `.ase` file. Each group is named `<prefix>-<palette name>` and its swatches `<prefix>-<palette name>-<zero-padded number>`. Choose the prefix and export colors as **Normal**, **Global**, or **Spot** swatches. The live preview shows compact grouped swatches with names and colors in tooltips.
+  - **Export PNG Swatch Cards (`.png`):** Download all palette rows as unlabeled, transparent PNG reference cards with 24 × 24 pixel color squares for sampling in painting apps.
   - **Export CSS Custom Properties (`.css`):** Opens a live preview dialog to export all palette rows as `:root` CSS variables in `oklch()`, `hex`, or `Both` formats with a customizable `--prefix` (respecting active **Gamut Mapping**), plus one-click **Copy CSS** and **Download `.css`**.
   - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration (all rows, stops, Bezier handles and link states, lock states, stop counts and synchronization setting, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime.
   - **Export Infinite Painter (`.clrs`):** Opens a naming dialog where you can enter a custom **Palette Name** (defaulting to `Color Shift`) saved into the `.clrs` file's `name` property so Infinite Painter displays your chosen title, exporting all palette rows together into a single `<palette_name>.clrs` file across desktop, tablet, and mobile browsers.
@@ -75,7 +76,7 @@ This project is a zero-build, single-file web application.
 ## Built With
 
 - **HTML5 Canvas & Inline SVG** — 2D color space gradients, sRGB gamut overlays, interactive Bezier editors, and clickable ghost curve layers
-- **Vanilla JavaScript (ES6+)** — OKlch/OKlab color math, hue-preserving sRGB gamut mapping, arc-length and tonal-weighted sampling, `localStorage` persistence, Adobe Swatch Exchange and CSS exports, JSON serialization, and `.clrs` export
+- **Vanilla JavaScript (ES6+)** — OKlch/OKlab color math, hue-preserving sRGB gamut mapping, arc-length and tonal-weighted sampling, `localStorage` persistence, Adobe Swatch Exchange, PNG, CSS, JSON, and `.clrs` exports
 - **Three.js** — Interactive 3D cylindrical space visualization with raycasted ghost curve selection
 - **Tailwind CSS** — Responsive UI styling
 - **Web App Manifest & Service Worker** — Installable PWA support with offline caching
