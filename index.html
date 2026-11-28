@@ -158,6 +158,15 @@
     <!-- Status Toast Banner (replaces blocking alerts) -->
     <div id="status-toast" class="fixed top-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-red-500/60 text-slate-100 text-xs shadow-xl"></div>
 
+    <!-- PWA Update Available Banner -->
+    <div id="sw-update-banner" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-blue-500/60 text-slate-100 text-xs shadow-2xl">
+        <span>A new version is available.</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="sw-update-reload-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors">Reload</button>
+            <button type="button" id="sw-update-dismiss-btn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors">Later</button>
+        </div>
+    </div>
+
     <!-- Infinite Painter Export Name Dialog -->
     <div id="clrs-export-modal" role="dialog" aria-modal="true" aria-labelledby="clrs-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
@@ -535,6 +544,7 @@
 
         function createDefaultPaletteConfig() {
             return {
+                name: '',
                 dark: { l: 0.2, c: 0.12, h: 260 },
                 mid: { l: 0.6, c: 0.35, h: 320 },
                 light: { l: 0.95, c: 0.08, h: 50 },
@@ -551,6 +561,7 @@
 
         function clonePaletteConfig(cfg) {
             return {
+                name: typeof cfg.name === 'string' ? cfg.name : '',
                 dark: { ...cfg.dark },
                 mid: { ...cfg.mid },
                 light: { ...cfg.light },
@@ -563,6 +574,20 @@
                 locked: { ...cfg.locked },
                 steps: cfg.steps
             };
+        }
+
+        function getPaletteDisplayName(cfg, index) {
+            const trimmed = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
+            return trimmed || `Palette #${index + 1}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         const appState = {
@@ -642,10 +667,16 @@
         let rowDragging = false;
         let rowDragFromIndex = -1;
         let rowDropInsertSlot = -1;
+        let activePointerId = null;
 
-        // Single-step Undo / Redo state
-        let undoSnapshot = null;
-        let redoSnapshot = null;
+        function isPrimaryPointerAction(e) {
+            return e.isPrimary !== false && (e.pointerType !== 'mouse' || e.button === 0);
+        }
+
+        // Multi-step Undo / Redo state
+        const MAX_UNDO_HISTORY = 50;
+        let undoStack = [];
+        let redoStack = [];
         let pendingSnapshot = null;
         let toastTimer = null;
 
@@ -683,16 +714,34 @@
             return JSON.stringify(a) === JSON.stringify(b);
         }
 
+        function pushUndoSnapshot(snap) {
+            if (!snap) return;
+            undoStack.push(snap);
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            redoStack = [];
+        }
+
         function updateUndoRedoButtons() {
             const undoBtn = document.getElementById('undo-btn');
             const redoBtn = document.getElementById('redo-btn');
-            if (undoBtn) undoBtn.disabled = !undoSnapshot;
-            if (redoBtn) redoBtn.disabled = !redoSnapshot;
+            if (undoBtn) {
+                undoBtn.disabled = undoStack.length === 0;
+                undoBtn.title = undoStack.length > 0
+                    ? `Undo last change (Ctrl+Z) — ${undoStack.length} step${undoStack.length === 1 ? '' : 's'} available`
+                    : 'Undo last change (Ctrl+Z)';
+            }
+            if (redoBtn) {
+                redoBtn.disabled = redoStack.length === 0;
+                redoBtn.title = redoStack.length > 0
+                    ? `Redo last undone change (Ctrl+Y) — ${redoStack.length} step${redoStack.length === 1 ? '' : 's'} available`
+                    : 'Redo last undone change (Ctrl+Y)';
+            }
         }
 
         function recordImmediateUndo() {
-            undoSnapshot = captureFullSnapshot();
-            redoSnapshot = null;
+            pushUndoSnapshot(captureFullSnapshot());
             pendingSnapshot = null;
             updateUndoRedoButtons();
         }
@@ -707,29 +756,38 @@
             if (!pendingSnapshot) return;
             const current = captureFullSnapshot();
             if (!snapshotsEqual(pendingSnapshot, current)) {
-                undoSnapshot = pendingSnapshot;
-                redoSnapshot = null;
+                pushUndoSnapshot(pendingSnapshot);
             }
             pendingSnapshot = null;
             updateUndoRedoButtons();
         }
 
         function performUndo() {
-            if (!undoSnapshot) return;
-            redoSnapshot = captureFullSnapshot();
-            restoreFullSnapshot(undoSnapshot);
-            undoSnapshot = null;
+            if (undoStack.length === 0) return;
+            redoStack.push(captureFullSnapshot());
+            if (redoStack.length > MAX_UNDO_HISTORY) {
+                redoStack.shift();
+            }
+            const previousSnapshot = undoStack.pop();
+            restoreFullSnapshot(previousSnapshot);
             pendingSnapshot = null;
+            lastRenderedPaletteCount = -1;
+            lastRenderedActiveIndex = -1;
             updateUndoRedoButtons();
             updateAll();
         }
 
         function performRedo() {
-            if (!redoSnapshot) return;
-            undoSnapshot = captureFullSnapshot();
-            restoreFullSnapshot(redoSnapshot);
-            redoSnapshot = null;
+            if (redoStack.length === 0) return;
+            undoStack.push(captureFullSnapshot());
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            const nextSnapshot = redoStack.pop();
+            restoreFullSnapshot(nextSnapshot);
             pendingSnapshot = null;
+            lastRenderedPaletteCount = -1;
+            lastRenderedActiveIndex = -1;
             updateUndoRedoButtons();
             updateAll();
         }
@@ -761,8 +819,8 @@
             state = appState.palettes[0];
 
             // Reset cannot be undone
-            undoSnapshot = null;
-            redoSnapshot = null;
+            undoStack = [];
+            redoStack = [];
             pendingSnapshot = null;
             updateUndoRedoButtons();
 
@@ -858,32 +916,12 @@
             return Math.sign(c) * val;
         }
 
-        // Map out-of-gamut OKlch (l, c, h) to linear sRGB by reducing chroma at constant Lightness and Hue
-        function gamut_map_oklch_to_linear_srgb(l, c, h) {
-            if (l <= 0) return { r: 0, g: 0, b: 0 };
-            if (l >= 1) return { r: 1, g: 1, b: 1 };
-
-            const hRad = h * Math.PI / 180;
-            const cosH = Math.cos(hRad);
-            const sinH = Math.sin(hRad);
-            const eps = 1e-6;
-
-            let lin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-            if (
-                lin.r >= -eps && lin.r <= 1 + eps &&
-                lin.g >= -eps && lin.g <= 1 + eps &&
-                lin.b >= -eps && lin.b <= 1 + eps
-            ) {
-                return {
-                    r: Math.max(0, Math.min(1, lin.r)),
-                    g: Math.max(0, Math.min(1, lin.g)),
-                    b: Math.max(0, Math.min(1, lin.b))
-                };
-            }
-
+        // Binary-search the maximum in-gamut sRGB chroma along a fixed (l, cosH, sinH) ray
+        function findMaxSrgbChroma(l, maxC, cosH, sinH, iterations = 24) {
+            if (l <= 0 || l >= 1) return 0;
             let lo = 0;
-            let hi = Math.max(0, c);
-            for (let i = 0; i < 24; i++) {
+            let hi = Math.max(0, maxC);
+            for (let i = 0; i < iterations; i++) {
                 const mid = 0.5 * (lo + hi);
                 const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
                 if (
@@ -896,13 +934,54 @@
                     hi = mid;
                 }
             }
+            return lo;
+        }
 
-            lin = oklab_to_linear_srgb(l, lo * cosH, lo * sinH);
+        // Map out-of-gamut OKlch (l, c, h) into sRGB by reducing chroma at constant Lightness and Hue
+        function resolveSrgbGamutColor(l, c, h) {
+            if (l <= 0) return { l: 0, c: 0, h, lin: { r: 0, g: 0, b: 0 } };
+            if (l >= 1) return { l: 1, c: 0, h, lin: { r: 1, g: 1, b: 1 } };
+
+            const hRad = h * Math.PI / 180;
+            const cosH = Math.cos(hRad);
+            const sinH = Math.sin(hRad);
+            const eps = 1e-6;
+
+            const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
+            if (
+                rawLin.r >= -eps && rawLin.r <= 1 + eps &&
+                rawLin.g >= -eps && rawLin.g <= 1 + eps &&
+                rawLin.b >= -eps && rawLin.b <= 1 + eps
+            ) {
+                return {
+                    l,
+                    c,
+                    h,
+                    lin: {
+                        r: Math.max(0, Math.min(1, rawLin.r)),
+                        g: Math.max(0, Math.min(1, rawLin.g)),
+                        b: Math.max(0, Math.min(1, rawLin.b))
+                    }
+                };
+            }
+
+            const mappedC = findMaxSrgbChroma(l, c, cosH, sinH, 24);
+            const mappedLin = oklab_to_linear_srgb(l, mappedC * cosH, mappedC * sinH);
             return {
-                r: Math.max(0, Math.min(1, lin.r)),
-                g: Math.max(0, Math.min(1, lin.g)),
-                b: Math.max(0, Math.min(1, lin.b))
+                l,
+                c: mappedC,
+                h,
+                lin: {
+                    r: Math.max(0, Math.min(1, mappedLin.r)),
+                    g: Math.max(0, Math.min(1, mappedLin.g)),
+                    b: Math.max(0, Math.min(1, mappedLin.b))
+                }
             };
+        }
+
+        // Map out-of-gamut OKlch (l, c, h) to linear sRGB by reducing chroma at constant Lightness and Hue
+        function gamut_map_oklch_to_linear_srgb(l, c, h) {
+            return resolveSrgbGamutColor(l, c, h).lin;
         }
 
         function oklch_to_hex(l, c, h) {
@@ -1030,13 +1109,35 @@
             return u;
         }
 
+        function getPaletteCurves(cfg = state, frameCache = null) {
+            if (frameCache) {
+                let entry = frameCache.get(cfg);
+                if (entry) return entry;
+                entry = {
+                    d2m: buildCurveData(t => getPointAtT1(t, cfg)),
+                    m2l: buildCurveData(t => getPointAtT2(t, cfg)),
+                    palette: null
+                };
+                frameCache.set(cfg, entry);
+                return entry;
+            }
+            return {
+                d2m: buildCurveData(t => getPointAtT1(t, cfg)),
+                m2l: buildCurveData(t => getPointAtT2(t, cfg)),
+                palette: null
+            };
+        }
+
         // Disperse color stops along OKlch curve (even or tonal-weighted), snapping closest swatch to Middle Stop
-        function generatePalette(cfg = state) {
+        function generatePalette(cfg = state, frameCache = null) {
             let n = cfg.steps;
             if (n < 3) return [cfg.dark, cfg.light];
 
-            let d2m = buildCurveData(t => getPointAtT1(t, cfg));
-            let m2l = buildCurveData(t => getPointAtT2(t, cfg));
+            const cached = getPaletteCurves(cfg, frameCache);
+            if (cached.palette) return cached.palette;
+
+            let d2m = cached.d2m;
+            let m2l = cached.m2l;
             let L1 = d2m.totalLen;
             let L2 = m2l.totalLen;
             let totalLen = L1 + L2;
@@ -1075,6 +1176,7 @@
                     palette.push(getPointAtLength(m2l, frac * L2));
                 }
             }
+            cached.palette = palette;
             return palette;
         }
 
@@ -1156,17 +1258,22 @@
                     const sliderEl = document.getElementById(`${prop}-${k}`);
                     const numEl = document.getElementById(`val-${prop}-${k}`);
 
-                    sliderEl.addEventListener('mousedown', () => { if (!state.locked[k]) beginPendingUndo(); });
-                    sliderEl.addEventListener('touchstart', () => { if (!state.locked[k]) beginPendingUndo(); }, { passive: true });
+                    sliderEl.addEventListener('pointerdown', (e) => {
+                        if (isPrimaryPointerAction(e) && !state.locked[k]) beginPendingUndo();
+                    });
                     sliderEl.addEventListener('input', (e) => {
                         if (state.locked[k]) return;
                         beginPendingUndo();
                         state[k][prop] = parseFloat(e.target.value);
-                        updateAll();
+                        scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
                     });
-                    sliderEl.addEventListener('change', commitPendingUndo);
-                    sliderEl.addEventListener('mouseup', commitPendingUndo);
-                    sliderEl.addEventListener('touchend', commitPendingUndo);
+                    const finishStopSlider = () => {
+                        flushInteractiveUpdateIfNeeded();
+                        commitPendingUndo();
+                    };
+                    sliderEl.addEventListener('change', finishStopSlider);
+                    sliderEl.addEventListener('pointerup', finishStopSlider);
+                    sliderEl.addEventListener('pointercancel', finishStopSlider);
 
                     numEl.addEventListener('focus', () => { if (!state.locked[k]) beginPendingUndo(); });
                     numEl.addEventListener('input', (e) => {
@@ -1189,8 +1296,9 @@
                 });
 
                 const hexPicker = document.getElementById(`hex-${k}`);
-                hexPicker.addEventListener('mousedown', () => { if (!state.locked[k]) beginPendingUndo(); });
-                hexPicker.addEventListener('touchstart', () => { if (!state.locked[k]) beginPendingUndo(); }, { passive: true });
+                hexPicker.addEventListener('pointerdown', (e) => {
+                    if (isPrimaryPointerAction(e) && !state.locked[k]) beginPendingUndo();
+                });
                 hexPicker.addEventListener('input', (e) => {
                     if (state.locked[k]) return;
                     beginPendingUndo();
@@ -1240,9 +1348,6 @@
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     confirmClrsExport();
-                } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeClrsExportDialog();
                 }
             });
 
@@ -1280,12 +1385,6 @@
 
             const cssPrefixInput = document.getElementById('css-var-prefix-input');
             cssPrefixInput.addEventListener('input', refreshCssExportPreview);
-            cssPrefixInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeCssExportDialog();
-                }
-            });
 
             document.getElementById('export-json-btn').addEventListener('click', exportConfigurationJson);
 
@@ -1304,15 +1403,22 @@
             document.getElementById('undo-btn').addEventListener('click', performUndo);
             document.getElementById('redo-btn').addEventListener('click', performRedo);
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !cssExportModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    closeCssExportDialog();
-                    return;
-                }
-                if (e.key === 'Escape' && !resetConfirmModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    closeResetDialog();
-                    return;
+                if (e.key === 'Escape') {
+                    if (!clrsExportModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeClrsExportDialog();
+                        return;
+                    }
+                    if (!cssExportModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeCssExportDialog();
+                        return;
+                    }
+                    if (!resetConfirmModal.classList.contains('hidden')) {
+                        e.preventDefault();
+                        closeResetDialog();
+                        return;
+                    }
                 }
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' && (document.activeElement.type === 'text' || document.activeElement.type === 'number')) {
@@ -1471,7 +1577,17 @@
         function buildMinimizedSwatchStrip(activePalette, cfg) {
             const minStripEl = document.getElementById('minimized-palette-strip');
             if (!minStripEl) return;
-            minStripEl.innerHTML = '';
+            const frag = document.createDocumentFragment();
+
+            const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
+            if (trimmedName || appState.palettes.length > 1) {
+                const nameTag = document.createElement('span');
+                const label = getPaletteDisplayName(cfg, appState.activeIndex);
+                nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
+                nameTag.textContent = label;
+                nameTag.title = `Active palette: ${label}`;
+                frag.appendChild(nameTag);
+            }
 
             activePalette.forEach((p, i) => {
                 const hex = oklch_to_hex(p.l, p.c, p.h);
@@ -1497,8 +1613,11 @@
                     setTimeout(() => dot.remove(), 800);
                 });
 
-                minStripEl.appendChild(swatch);
+                frag.appendChild(swatch);
             });
+
+            minStripEl.innerHTML = '';
+            minStripEl.appendChild(frag);
         }
 
         // Multi-palette row selection, addition, deletion, and drag reordering
@@ -1514,7 +1633,9 @@
         function addPaletteRow() {
             recordImmediateUndo();
             const lastCfg = appState.palettes[appState.palettes.length - 1];
-            appState.palettes.push(clonePaletteConfig(lastCfg));
+            const cloned = clonePaletteConfig(lastCfg);
+            cloned.name = '';
+            appState.palettes.push(cloned);
             appState.activeIndex = appState.palettes.length - 1;
             state = appState.palettes[appState.activeIndex];
             updateAll();
@@ -1542,11 +1663,12 @@
             });
         }
 
-        function startRowDrag(fromIndex, clientY) {
+        function startRowDrag(fromIndex, clientY, pointerId = null) {
             if (appState.palettes.length <= 1) return;
             rowDragging = true;
             rowDragFromIndex = fromIndex;
             rowDropInsertSlot = fromIndex;
+            activePointerId = pointerId;
             const listContainer = document.getElementById('palettes-list');
             const rows = listContainer ? listContainer.querySelectorAll('[data-palette-row]') : [];
             if (rows[fromIndex]) {
@@ -1599,6 +1721,7 @@
             rowDragging = false;
             rowDragFromIndex = -1;
             rowDropInsertSlot = -1;
+            activePointerId = null;
             clearRowDragClasses();
 
             if (fromIdx < 0 || insertSlot < 0) return;
@@ -1685,38 +1808,8 @@
             if (!appState.huePreservingGamut) {
                 return { l, c, h };
             }
-            if (l <= 0) return { l: 0, c: 0, h };
-            if (l >= 1) return { l: 1, c: 0, h };
-
-            const hRad = h * Math.PI / 180;
-            const cosH = Math.cos(hRad);
-            const sinH = Math.sin(hRad);
-            const eps = 1e-6;
-            const lin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-            if (
-                lin.r >= -eps && lin.r <= 1 + eps &&
-                lin.g >= -eps && lin.g <= 1 + eps &&
-                lin.b >= -eps && lin.b <= 1 + eps
-            ) {
-                return { l, c, h };
-            }
-
-            let lo = 0;
-            let hi = Math.max(0, c);
-            for (let i = 0; i < 24; i++) {
-                const mid = 0.5 * (lo + hi);
-                const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
-                if (
-                    test.r >= 0 && test.r <= 1 &&
-                    test.g >= 0 && test.g <= 1 &&
-                    test.b >= 0 && test.b <= 1
-                ) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
-            }
-            return { l, c: lo, h };
+            const mapped = resolveSrgbGamutColor(l, c, h);
+            return { l: mapped.l, c: mapped.c, h: mapped.h };
         }
 
         function formatCssOklch(p) {
@@ -1728,30 +1821,46 @@
             return `oklch(${lStr} ${cStr} ${hStr})`;
         }
 
-        function sanitizeCssVarPrefix(raw) {
-            const cleaned = (raw || '')
+        function sanitizeCssIdentifier(raw) {
+            return (raw || '')
                 .trim()
                 .replace(/^--+/, '')
                 .toLowerCase()
                 .replace(/[^a-z0-9_-]+/g, '-')
                 .replace(/^-+|-+$/g, '');
-            return cleaned || 'palette';
+        }
+
+        function sanitizeCssVarPrefix(raw) {
+            return sanitizeCssIdentifier(raw) || 'palette';
         }
 
         function buildCssVariablesOutput(format = cssExportFormat, rawPrefix = 'palette') {
             const prefix = sanitizeCssVarPrefix(rawPrefix);
             const multiPalette = appState.palettes.length > 1;
+            const usedPaletteSlugs = new Set();
             const lines = [':root {'];
             let totalVars = 0;
 
             appState.palettes.forEach((cfg, rowIndex) => {
                 const palette = generatePalette(cfg);
                 if (rowIndex > 0) lines.push('');
-                lines.push(`  /* Palette #${rowIndex + 1} (${palette.length} stops) */`);
+                lines.push(`  /* ${getPaletteDisplayName(cfg, rowIndex)} (${palette.length} stops) */`);
+
+                const rawSlug = sanitizeCssIdentifier(cfg.name);
+                let paletteSegment = '';
+                if (rawSlug) {
+                    paletteSegment = rawSlug;
+                    if (usedPaletteSlugs.has(paletteSegment)) {
+                        paletteSegment = `${rawSlug}-${rowIndex + 1}`;
+                    }
+                    usedPaletteSlugs.add(paletteSegment);
+                } else if (multiPalette) {
+                    paletteSegment = String(rowIndex + 1);
+                }
 
                 palette.forEach((p, i) => {
-                    const baseName = multiPalette
-                        ? `--${prefix}-${rowIndex + 1}-${i + 1}`
+                    const baseName = paletteSegment
+                        ? `--${prefix}-${paletteSegment}-${i + 1}`
                         : `--${prefix}-${i + 1}`;
 
                     let roleComment = '';
@@ -1881,8 +1990,10 @@
             const rawLocked = (raw.locked && typeof raw.locked === 'object') ? raw.locked : {};
             const rawSteps = parseInt(raw.steps, 10);
             const steps = Number.isFinite(rawSteps) ? Math.max(3, Math.min(256, rawSteps)) : def.steps;
+            const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 48) : '';
 
             return {
+                name,
                 dark: sanitizePoint(raw.dark, def.dark),
                 mid: sanitizePoint(raw.mid, def.mid),
                 light: sanitizePoint(raw.light, def.light),
@@ -2103,15 +2214,82 @@
             renderHCBackground();
         }
 
+        let bgRenderedAsPreview = false;
         let cachedHCSize = null;
         let cachedHCValueCheck = null;
         let cachedHCHueGamutMap = null;
         let cachedHCGamutL = null;
-        function renderHCBackground() {
+        let cachedHCImg = null;
+        let cachedHCImgSize = 0;
+        let cachedHCBaseKey = null;
+        let cachedHCBase = null;
+
+        function getHCBaseWheel(size) {
+            const key = `${size}|${uiState.valueCheck}|${appState.huePreservingGamut}`;
+            if (cachedHCBaseKey === key && cachedHCBase) return cachedHCBase;
+
+            const half = size / 2;
+            const eps = 1e-6;
+            const count = size * size;
+            const rgb = new Uint8ClampedArray(count * 3);
+            const coords = new Float32Array(count * 2);
+            const withinBase = new Uint8Array(count);
+
+            for (let y = 0; y < size; y++) {
+                const dy = half - y;
+                for (let x = 0; x < size; x++) {
+                    const pIdx = y * size + x;
+                    const dx = x - half;
+                    const r = Math.sqrt(dx * dx + dy * dy);
+                    if (r > half) {
+                        withinBase[pIdx] = 2;
+                        continue;
+                    }
+
+                    const c = (r / half) * MAX_C;
+                    const cosH = r > 0 ? dx / r : 1;
+                    const sinH = r > 0 ? dy / r : 0;
+                    const ca = c * cosH;
+                    const cb = c * sinH;
+                    coords[pIdx * 2] = ca;
+                    coords[pIdx * 2 + 1] = cb;
+
+                    const rawLin = oklab_to_linear_srgb(0.5, ca, cb);
+                    const inBase = (
+                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
+                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
+                        rawLin.b >= -eps && rawLin.b <= 1 + eps
+                    );
+                    withinBase[pIdx] = inBase ? 1 : 0;
+
+                    let lin = rawLin;
+                    if (appState.huePreservingGamut && !inBase) {
+                        let aDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+                        if (aDeg < 0) aDeg += 360;
+                        lin = gamut_map_oklch_to_linear_srgb(0.5, c, aDeg);
+                    }
+
+                    const dispLin = uiState.valueCheck ? oklab_to_linear_srgb(0.5, 0, 0) : lin;
+                    const cIdx = pIdx * 3;
+                    rgb[cIdx] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.r))))) * 255;
+                    rgb[cIdx + 1] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.g))))) * 255;
+                    rgb[cIdx + 2] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.b))))) * 255;
+                }
+            }
+
+            cachedHCBaseKey = key;
+            cachedHCBase = { rgb, coords, withinBase };
+            return cachedHCBase;
+        }
+
+        function renderHCBackground(isPreview = false) {
             // HC Background - Radial distance = chroma, Angle = Hue (Base color wheel at L=0.5).
-            // When Gamut Mapping is enabled, areas outside the sRGB gamut at the Middle Stop's lightness are overlaid with black at 50% opacity.
-            const size = uiState.expandedEditor === 'HC' ? 540 : 300;
+            // During active drags, render at preview resolution and snap to full resolution when released.
+            const size = isPreview
+                ? (uiState.expandedEditor === 'HC' ? 216 : 150)
+                : (uiState.expandedEditor === 'HC' ? 540 : 300);
             const gamutL = appState.huePreservingGamut ? state.mid.l : 0.5;
+            if (isPreview) bgRenderedAsPreview = true;
             if (
                 cachedHCSize === size &&
                 cachedHCValueCheck === uiState.valueCheck &&
@@ -2124,67 +2302,64 @@
             cachedHCGamutL = gamutL;
 
             const hcCanvas = document.getElementById('bg-hc');
-            hcCanvas.width = size;
-            hcCanvas.height = size;
+            if (hcCanvas.width !== size || hcCanvas.height !== size) {
+                hcCanvas.width = size;
+                hcCanvas.height = size;
+            }
             const hcCtx = hcCanvas.getContext('2d');
-            const hcImg = hcCtx.createImageData(size, size);
-            const half = size / 2;
+            if (!cachedHCImg || cachedHCImgSize !== size) {
+                cachedHCImg = hcCtx.createImageData(size, size);
+                cachedHCImgSize = size;
+            }
+            const hcImg = cachedHCImg;
+            const data = hcImg.data;
+            const base = getHCBaseWheel(size);
+            const baseRgb = base.rgb;
+            const coords = base.coords;
+            const withinBase = base.withinBase;
             const eps = 1e-6;
             const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
+            const checkCustomL = appState.huePreservingGamut && gamutL !== 0.5;
+            const totalPixels = size * size;
 
-            for (let y = 0; y < size; y++) {
-                for (let x = 0; x < size; x++) {
-                    let dx = x - half;
-                    let dy = half - y;
-                    let r = Math.sqrt(dx * dx + dy * dy);
-                    if (r > half) continue;
+            for (let pIdx = 0; pIdx < totalPixels; pIdx++) {
+                const idx = pIdx * 4;
+                const bState = withinBase[pIdx];
+                if (bState === 2) {
+                    data[idx + 3] = 0;
+                    continue;
+                }
 
-                    let c = (r / half) * MAX_C;
-                    let cosH = r > 0 ? dx / r : 1;
-                    let sinH = r > 0 ? dy / r : 0;
-
-                    let rawLin = oklab_to_linear_srgb(0.5, c * cosH, c * sinH);
-                    let withinBaseSrgb = (
-                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                        rawLin.b >= -eps && rawLin.b <= 1 + eps
-                    );
-
-                    let withinGamutSrgb = withinBaseSrgb;
-                    if (appState.huePreservingGamut && gamutL !== 0.5) {
-                        let gamutLin = oklab_to_linear_srgb(gamutL, c * cosH, c * sinH);
-                        withinGamutSrgb = (
+                let inGamut = true;
+                if (appState.huePreservingGamut) {
+                    if (checkCustomL) {
+                        const ca = coords[pIdx * 2];
+                        const cb = coords[pIdx * 2 + 1];
+                        const gamutLin = oklab_to_linear_srgb(gamutL, ca, cb);
+                        inGamut = (
                             gamutLin.r >= -eps && gamutLin.r <= 1 + eps &&
                             gamutLin.g >= -eps && gamutLin.g <= 1 + eps &&
                             gamutLin.b >= -eps && gamutLin.b <= 1 + eps
                         );
-                    }
-
-                    let inGamut = !appState.huePreservingGamut || withinGamutSrgb;
-                    let lin = rawLin;
-                    if (appState.huePreservingGamut && !withinBaseSrgb) {
-                        let aDeg = Math.atan2(dy, dx) * 180 / Math.PI;
-                        if (aDeg < 0) aDeg += 360;
-                        lin = gamut_map_oklch_to_linear_srgb(0.5, c, aDeg);
-                    }
-
-                    let dispLin = uiState.valueCheck ? oklab_to_linear_srgb(0.5, 0, 0) : lin;
-                    let sr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.r))))) * 255;
-                    let sg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.g))))) * 255;
-                    let sb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.b))))) * 255;
-
-                    let idx = (y * size + x) * 4;
-                    if (inGamut) {
-                        hcImg.data[idx] = sr;
-                        hcImg.data[idx + 1] = sg;
-                        hcImg.data[idx + 2] = sb;
-                        hcImg.data[idx + 3] = 70; // Transparent to keep grids visible
                     } else {
-                        hcImg.data[idx] = sr * outOfGamutScale;
-                        hcImg.data[idx + 1] = sg * outOfGamutScale;
-                        hcImg.data[idx + 2] = sb * outOfGamutScale;
-                        hcImg.data[idx + 3] = 163; // 50% black overlay over base color
+                        inGamut = bState === 1;
                     }
+                }
+
+                const cIdx = pIdx * 3;
+                const sr = baseRgb[cIdx];
+                const sg = baseRgb[cIdx + 1];
+                const sb = baseRgb[cIdx + 2];
+                if (inGamut) {
+                    data[idx] = sr;
+                    data[idx + 1] = sg;
+                    data[idx + 2] = sb;
+                    data[idx + 3] = 70; // Transparent to keep grids visible
+                } else {
+                    data[idx] = sr * outOfGamutScale;
+                    data[idx + 1] = sg * outOfGamutScale;
+                    data[idx + 2] = sb * outOfGamutScale;
+                    data[idx + 3] = 163; // 50% black overlay over base color
                 }
             }
             hcCtx.putImageData(hcImg, 0, 0);
@@ -2194,10 +2369,15 @@
         let cachedLCSize = null;
         let cachedLCValueCheck = null;
         let cachedLCHueGamutMap = null;
-        function renderLCBackground() {
+        let cachedLCImg = null;
+        let cachedLCImgSize = 0;
+        function renderLCBackground(isPreview = false) {
             // LC Background - Lightness changes vertically, hue syncs with middle stop.
-            // When Gamut Mapping is enabled, areas outside the sRGB gamut at the middle stop's hue are overlaid with black at 50% opacity.
-            const size = uiState.expandedEditor === 'LC' ? 540 : 300;
+            // During active drags, render at preview resolution and snap to full resolution when released.
+            const size = isPreview
+                ? (uiState.expandedEditor === 'LC' ? 216 : 150)
+                : (uiState.expandedEditor === 'LC' ? 540 : 300);
+            if (isPreview) bgRenderedAsPreview = true;
             if (
                 cachedMidHue === state.mid.h &&
                 cachedLCSize === size &&
@@ -2210,72 +2390,82 @@
             cachedLCHueGamutMap = appState.huePreservingGamut;
 
             const lcCanvas = document.getElementById('bg-lc');
-            lcCanvas.width = size;
-            lcCanvas.height = size;
+            if (lcCanvas.width !== size || lcCanvas.height !== size) {
+                lcCanvas.width = size;
+                lcCanvas.height = size;
+            }
             const lcCtx = lcCanvas.getContext('2d');
-            const lcImg = lcCtx.createImageData(size, size);
-            let hRad = state.mid.h * Math.PI / 180;
-            let cosH = Math.cos(hRad);
-            let sinH = Math.sin(hRad);
+            if (!cachedLCImg || cachedLCImgSize !== size) {
+                cachedLCImg = lcCtx.createImageData(size, size);
+                cachedLCImgSize = size;
+            }
+            const lcImg = cachedLCImg;
+            const data = lcImg.data;
+            const hRad = state.mid.h * Math.PI / 180;
+            const cosH = Math.cos(hRad);
+            const sinH = Math.sin(hRad);
             const eps = 1e-6;
             const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
 
             for (let y = 0; y < size; y++) {
-                let l = 1 - (y / size);
+                const l = 1 - (y / size);
                 let rowMaxC = MAX_C;
+                let edgeSr = 0, edgeSg = 0, edgeSb = 0;
+                let graySr = 0, graySg = 0, graySb = 0;
+
+                if (uiState.valueCheck) {
+                    const grayLin = oklab_to_linear_srgb(l, 0, 0);
+                    graySr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, grayLin.r))))) * 255;
+                    graySg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, grayLin.g))))) * 255;
+                    graySb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, grayLin.b))))) * 255;
+                }
+
                 if (appState.huePreservingGamut) {
-                    if (l <= 0 || l >= 1) {
-                        rowMaxC = 0;
-                    } else {
-                        let lo = 0;
-                        let hi = MAX_C;
-                        for (let i = 0; i < 20; i++) {
-                            const mid = 0.5 * (lo + hi);
-                            const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
-                            if (
-                                test.r >= 0 && test.r <= 1 &&
-                                test.g >= 0 && test.g <= 1 &&
-                                test.b >= 0 && test.b <= 1
-                            ) {
-                                lo = mid;
-                            } else {
-                                hi = mid;
-                            }
-                        }
-                        rowMaxC = lo;
+                    rowMaxC = findMaxSrgbChroma(l, MAX_C, cosH, sinH, 20);
+                    if (!uiState.valueCheck) {
+                        const edgeLin = oklab_to_linear_srgb(l, rowMaxC * cosH, rowMaxC * sinH);
+                        edgeSr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, edgeLin.r))))) * 255;
+                        edgeSg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, edgeLin.g))))) * 255;
+                        edgeSb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, edgeLin.b))))) * 255;
                     }
                 }
 
                 for (let x = 0; x < size; x++) {
-                    let c = (x / size) * MAX_C;
-                    let rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-                    let withinSrgb = (
+                    const c = (x / size) * MAX_C;
+                    const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
+                    const withinSrgb = (
                         rawLin.r >= -eps && rawLin.r <= 1 + eps &&
                         rawLin.g >= -eps && rawLin.g <= 1 + eps &&
                         rawLin.b >= -eps && rawLin.b <= 1 + eps
                     );
+                    const inGamut = !appState.huePreservingGamut || withinSrgb;
 
-                    let inGamut = !appState.huePreservingGamut || withinSrgb;
-                    let lin = appState.huePreservingGamut
-                        ? oklab_to_linear_srgb(l, Math.min(c, rowMaxC) * cosH, Math.min(c, rowMaxC) * sinH)
-                        : rawLin;
-
-                    let dispLin = uiState.valueCheck ? oklab_to_linear_srgb(l, 0, 0) : lin;
-                    let sr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.r))))) * 255;
-                    let sg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.g))))) * 255;
-                    let sb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.b))))) * 255;
-
-                    let idx = (y * size + x) * 4;
-                    if (inGamut) {
-                        lcImg.data[idx] = sr;
-                        lcImg.data[idx + 1] = sg;
-                        lcImg.data[idx + 2] = sb;
-                        lcImg.data[idx + 3] = 70; // Transparent to keep grids visible
+                    let sr, sg, sb;
+                    if (uiState.valueCheck) {
+                        sr = graySr;
+                        sg = graySg;
+                        sb = graySb;
+                    } else if (inGamut) {
+                        sr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.r))))) * 255;
+                        sg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.g))))) * 255;
+                        sb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.b))))) * 255;
                     } else {
-                        lcImg.data[idx] = sr * outOfGamutScale;
-                        lcImg.data[idx + 1] = sg * outOfGamutScale;
-                        lcImg.data[idx + 2] = sb * outOfGamutScale;
-                        lcImg.data[idx + 3] = 163; // 50% black overlay over base color
+                        sr = edgeSr;
+                        sg = edgeSg;
+                        sb = edgeSb;
+                    }
+
+                    const idx = (y * size + x) * 4;
+                    if (inGamut) {
+                        data[idx] = sr;
+                        data[idx + 1] = sg;
+                        data[idx + 2] = sb;
+                        data[idx + 3] = 70; // Transparent to keep grids visible
+                    } else {
+                        data[idx] = sr * outOfGamutScale;
+                        data[idx + 1] = sg * outOfGamutScale;
+                        data[idx + 2] = sb * outOfGamutScale;
+                        data[idx + 3] = 163; // 50% black overlay over base color
                     }
                 }
             }
@@ -2297,55 +2487,60 @@
             return pts.reduce((acc, p, i) => acc + (i === 0 ? "M " : "L ") + `${mapX(p)} ${mapY(p)} `, "");
         }
 
-        function updateSVGs() {
+        function updateSVGs(activeOnly = false, frameCache = null) {
             // Render non-selected palettes as 25% opacity interactive ghosts (click to switch active palette)
             const lcGhosts = document.getElementById('lc-ghosts');
             const hcGhosts = document.getElementById('hc-ghosts');
-            let lcGhostHtml = '';
-            let hcGhostHtml = '';
+            if (!activeOnly) {
+                let lcGhostHtml = '';
+                let hcGhostHtml = '';
 
-            appState.palettes.forEach((cfg, idx) => {
-                if (idx === appState.activeIndex) return;
-                const gD2m = buildCurveData(t => getPointAtT1(t, cfg)).pts;
-                const gM2l = buildCurveData(t => getPointAtT2(t, cfg)).pts;
+                appState.palettes.forEach((cfg, idx) => {
+                    if (idx === appState.activeIndex) return;
+                    const curves = getPaletteCurves(cfg, frameCache);
+                    const gD2m = curves.d2m.pts;
+                    const gM2l = curves.m2l.pts;
 
-                const lcD1 = getPolyline(gD2m, p => mapLC_X(p.c), p => mapLC_Y(p.l));
-                const lcD2 = getPolyline(gM2l, p => mapLC_X(p.c), p => mapLC_Y(p.l));
+                    const lcD1 = getPolyline(gD2m, p => mapLC_X(p.c), p => mapLC_Y(p.l));
+                    const lcD2 = getPolyline(gM2l, p => mapLC_X(p.c), p => mapLC_Y(p.l));
 
-                const hcD1 = getPolyline(gD2m, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
-                const hcD2 = getPolyline(gM2l, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
+                    const hcD1 = getPolyline(gD2m, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
+                    const hcD2 = getPolyline(gM2l, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
 
-                let lcStopsHtml = '';
-                let hcStopsHtml = '';
-                keys.forEach(k => {
-                    const pt = cfg[k];
-                    const hex = getPreviewHex(pt.l, pt.c, pt.h);
-                    const lx = mapLC_X(pt.c);
-                    const ly = mapLC_Y(pt.l);
-                    const hx = mapHC_X(pt.c, pt.h);
-                    const hy = mapHC_Y(pt.c, pt.h);
+                    let lcStopsHtml = '';
+                    let hcStopsHtml = '';
+                    keys.forEach(k => {
+                        const pt = cfg[k];
+                        const hex = getPreviewHex(pt.l, pt.c, pt.h);
+                        const lx = mapLC_X(pt.c);
+                        const ly = mapLC_Y(pt.l);
+                        const hx = mapHC_X(pt.c, pt.h);
+                        const hy = mapHC_Y(pt.c, pt.h);
 
-                    lcStopsHtml += `<circle cx="${lx}" cy="${ly}" class="ghost-main-point" />` +
-                                   `<circle cx="${lx}" cy="${ly}" class="ghost-inner-point" fill="${hex}" />`;
-                    hcStopsHtml += `<circle cx="${hx}" cy="${hy}" class="ghost-main-point" />` +
-                                   `<circle cx="${hx}" cy="${hy}" class="ghost-inner-point" fill="${hex}" />`;
+                        lcStopsHtml += `<circle cx="${lx}" cy="${ly}" class="ghost-main-point" />` +
+                                       `<circle cx="${lx}" cy="${ly}" class="ghost-inner-point" fill="${hex}" />`;
+                        hcStopsHtml += `<circle cx="${hx}" cy="${hy}" class="ghost-main-point" />` +
+                                       `<circle cx="${hx}" cy="${hy}" class="ghost-inner-point" fill="${hex}" />`;
+                    });
+
+                    const ghostTitle = escapeHtml(getPaletteDisplayName(cfg, idx));
+                    lcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
+                                   `<title>${ghostTitle} (Click to select)</title>` +
+                                   `<path d="${lcD1}" class="ghost-hit-curve" /><path d="${lcD2}" class="ghost-hit-curve" />` +
+                                   `<path d="${lcD1}" class="curve-1" /><path d="${lcD2}" class="curve-2" />${lcStopsHtml}</g>`;
+                    hcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
+                                   `<title>${ghostTitle} (Click to select)</title>` +
+                                   `<path d="${hcD1}" class="ghost-hit-curve" /><path d="${hcD2}" class="ghost-hit-curve" />` +
+                                   `<path d="${hcD1}" class="curve-1" /><path d="${hcD2}" class="curve-2" />${hcStopsHtml}</g>`;
                 });
 
-                lcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
-                               `<title>Palette #${idx + 1} (Click to select)</title>` +
-                               `<path d="${lcD1}" class="ghost-hit-curve" /><path d="${lcD2}" class="ghost-hit-curve" />` +
-                               `<path d="${lcD1}" class="curve-1" /><path d="${lcD2}" class="curve-2" />${lcStopsHtml}</g>`;
-                hcGhostHtml += `<g class="ghost-palette" data-palette-index="${idx}">` +
-                               `<title>Palette #${idx + 1} (Click to select)</title>` +
-                               `<path d="${hcD1}" class="ghost-hit-curve" /><path d="${hcD2}" class="ghost-hit-curve" />` +
-                               `<path d="${hcD1}" class="curve-1" /><path d="${hcD2}" class="curve-2" />${hcStopsHtml}</g>`;
-            });
+                lcGhosts.innerHTML = lcGhostHtml;
+                hcGhosts.innerHTML = hcGhostHtml;
+            }
 
-            lcGhosts.innerHTML = lcGhostHtml;
-            hcGhosts.innerHTML = hcGhostHtml;
-
-            let d2m = buildCurveData(getPointAtT1).pts;
-            let m2l = buildCurveData(getPointAtT2).pts;
+            const activeCurves = getPaletteCurves(state, frameCache);
+            let d2m = activeCurves.d2m.pts;
+            let m2l = activeCurves.m2l.pts;
 
             // L-C Paths - following the OKlab evaluated points
             document.getElementById('lc-curve-1').setAttribute('d', getPolyline(d2m, p => mapLC_X(p.c), p => mapLC_Y(p.l)));
@@ -2414,7 +2609,7 @@
             });
         }
 
-        // Mouse & Touch Handlers for SVG dragging and palette row reordering
+        // Unified Pointer Events (mouse, touch, stylus) for SVG dragging and palette row reordering
         function initInteractions() {
             const svgLC = document.getElementById('svg-lc');
             const svgHC = document.getElementById('svg-hc');
@@ -2426,24 +2621,22 @@
             }
 
             function register(id, space, targetType, targetKey) {
-                document.getElementById(id).addEventListener('mousedown', (e) => {
+                const el = document.getElementById(id);
+                el.addEventListener('pointerdown', (e) => {
+                    if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                     e.stopPropagation();
                     if (isTargetLocked(targetType, targetKey)) return; // Block drag if stop or its handles are locked
+                    e.preventDefault();
 
+                    activePointerId = e.pointerId;
+                    if (el.setPointerCapture) {
+                        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
                     dragging = { type: targetType, key: targetKey };
                     dragSpace = space;
                     dragChanged = false;
                     beginPendingUndo();
                 });
-                document.getElementById(id).addEventListener('touchstart', (e) => {
-                    e.stopPropagation();
-                    if (isTargetLocked(targetType, targetKey)) return;
-
-                    dragging = { type: targetType, key: targetKey };
-                    dragSpace = space;
-                    dragChanged = false;
-                    beginPendingUndo();
-                }, {passive: true});
             }
 
             // Register points
@@ -2464,22 +2657,27 @@
             register('hc-h-m-out', 'HC', 'handle', 'm_out');
             register('hc-h-l-in',  'HC', 'handle', 'l_in');
 
-            function getMouseCoords(e, svg) {
-                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                let pt = svg.createSVGPoint();
-                pt.x = clientX; pt.y = clientY;
+            function getPointerCoords(e, svg) {
+                const pt = svg.createSVGPoint();
+                pt.x = e.clientX; pt.y = e.clientY;
                 return pt.matrixTransform(svg.getScreenCTM().inverse());
             }
 
             // Register SVG background dragging for global stop/handle translation
             function registerBackgroundDrag(svg, space) {
-                function startBgDrag(e) {
+                svg.addEventListener('pointerdown', (e) => {
+                    if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                     if (e.target && e.target.classList && e.target.classList.contains('point')) return;
                     if (e.target && e.target.closest && e.target.closest('[data-palette-index]')) return;
+                    e.preventDefault();
+
+                    activePointerId = e.pointerId;
+                    if (svg.setPointerCapture) {
+                        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
                     bgDragging = true;
                     bgDragSpace = space;
-                    bgStartLoc = getMouseCoords(e, svg);
+                    bgStartLoc = getPointerCoords(e, svg);
                     bgStartState = clonePaletteConfig(state);
                     dragChanged = false;
                     beginPendingUndo();
@@ -2491,9 +2689,7 @@
                         bgPrevAngle = Math.atan2(dy0, dx0) * 180 / Math.PI;
                         bgCumDH = 0;
                     }
-                }
-                svg.addEventListener('mousedown', startBgDrag);
-                svg.addEventListener('touchstart', startBgDrag, { passive: true });
+                });
             }
 
             registerBackgroundDrag(svgLC, 'LC');
@@ -2504,16 +2700,11 @@
                 const ghostContainer = document.getElementById(ghostContainerId);
                 if (!ghostContainer) return;
 
-                ghostContainer.addEventListener('mousedown', (e) => {
+                ghostContainer.addEventListener('pointerdown', (e) => {
                     if (e.target.closest('[data-palette-index]')) {
                         e.stopPropagation();
                     }
                 });
-                ghostContainer.addEventListener('touchstart', (e) => {
-                    if (e.target.closest('[data-palette-index]')) {
-                        e.stopPropagation();
-                    }
-                }, { passive: true });
                 ghostContainer.addEventListener('click', (e) => {
                     const ghostGroup = e.target.closest('[data-palette-index]');
                     if (!ghostGroup) return;
@@ -2598,20 +2789,20 @@
                     });
                 }
 
-                updateAll();
+                scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
             }
 
             function handleMove(e) {
+                if (activePointerId !== null && e.pointerId !== activePointerId) return;
                 if (rowDragging) {
-                    const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-                    if (typeof clientY === 'number') {
-                        updateRowDropIndicator(clientY);
+                    if (typeof e.clientY === 'number') {
+                        updateRowDropIndicator(e.clientY);
                     }
                     return;
                 }
                 if (bgDragging) {
                     const svg = bgDragSpace === 'LC' ? svgLC : svgHC;
-                    const loc = getMouseCoords(e, svg);
+                    const loc = getPointerCoords(e, svg);
                     lastBgMoveEvent = { loc, shiftKey: !!e.shiftKey };
                     applyBackgroundDrag(loc, !!e.shiftKey);
                     return;
@@ -2619,7 +2810,7 @@
                 if (!dragging) return;
                 dragChanged = true;
                 let svg = dragSpace === 'LC' ? svgLC : svgHC;
-                let loc = getMouseCoords(e, svg);
+                let loc = getPointerCoords(e, svg);
 
                 let targetObj = dragging.type === 'point' ? state[dragging.key] : state.handles[dragging.key];
 
@@ -2693,21 +2884,18 @@
                     }
                 }
 
-                updateAll();
+                scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
             }
 
-            function finishDrag() {
+            function finishDrag(e) {
+                if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
                 if (rowDragging) {
                     finishRowDrag();
                     return;
                 }
-                if (dragging || bgDragging) {
-                    if (dragChanged) {
-                        commitPendingUndo();
-                    } else {
-                        pendingSnapshot = null;
-                    }
-                }
+                const wasDragging = Boolean(dragging || bgDragging);
+                const hadChanges = dragChanged;
+                activePointerId = null;
                 dragging = null;
                 bgDragging = false;
                 bgDragSpace = null;
@@ -2716,12 +2904,20 @@
                 lastBgMoveEvent = null;
                 svgLC.classList.remove('is-panning');
                 svgHC.classList.remove('is-panning');
+
+                if (wasDragging) {
+                    if (hadChanges) {
+                        flushInteractiveUpdateIfNeeded(true);
+                        commitPendingUndo();
+                    } else {
+                        pendingSnapshot = null;
+                    }
+                }
             }
 
-            window.addEventListener('mousemove', handleMove);
-            window.addEventListener('touchmove', handleMove, { passive: true });
-            window.addEventListener('mouseup', finishDrag);
-            window.addEventListener('touchend', finishDrag);
+            window.addEventListener('pointermove', handleMove);
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Shift' && bgDragging && lastBgMoveEvent) {
                     applyBackgroundDrag(lastBgMoveEvent.loc, true);
@@ -2778,7 +2974,7 @@
         let lastRenderedActiveIndex = -1;
 
         function buildSwatchesStrip(swatchesEl, palette, cfg, rowIndex) {
-            swatchesEl.innerHTML = '';
+            const frag = document.createDocumentFragment();
             palette.forEach((p, i) => {
                 const hex = oklch_to_hex(p.l, p.c, p.h);
                 const previewHex = getPreviewHex(p.l, p.c, p.h);
@@ -2810,12 +3006,14 @@
                     }
                 });
 
-                swatchesEl.appendChild(swatch);
+                frag.appendChild(swatch);
             });
+            swatchesEl.innerHTML = '';
+            swatchesEl.appendChild(frag);
         }
 
         // Render all palette rows and the "+ Add palette" placeholder row in the expanded drawer
-        function renderAllPaletteRows(activePalette, skipStepsInput = false) {
+        function renderAllPaletteRows(activePalette, skipStepsInput = false, activeOnly = false, frameCache = null) {
             const listContainer = document.getElementById('palettes-list');
             if (!listContainer) return;
 
@@ -2828,16 +3026,28 @@
             if (!structureChanged) {
                 appState.palettes.forEach((cfg, rowIndex) => {
                     const isSelected = rowIndex === appState.activeIndex;
-                    const palette = isSelected ? activePalette : generatePalette(cfg);
+                    if (activeOnly && !isSelected) return;
+                    const palette = isSelected ? activePalette : generatePalette(cfg, frameCache);
                     const rowEl = existingRows[rowIndex];
                     const badgeCountEl = rowEl.querySelector('.row-steps-count');
                     if (badgeCountEl) badgeCountEl.textContent = cfg.steps;
 
                     if (isSelected) {
+                        const nameEl = rowEl.querySelector('.active-palette-name-input');
+                        if (nameEl && document.activeElement !== nameEl) {
+                            nameEl.value = cfg.name || '';
+                        }
                         const sliderEl = rowEl.querySelector('.active-steps-slider');
                         const numEl = rowEl.querySelector('.active-steps-num');
                         if (sliderEl) sliderEl.value = cfg.steps;
                         if (numEl && !skipStepsInput) numEl.value = cfg.steps;
+                    } else {
+                        const nameLabelEl = rowEl.querySelector('.inactive-palette-name');
+                        if (nameLabelEl) {
+                            const trimmed = typeof cfg.name === 'string' ? cfg.name.trim() : '';
+                            nameLabelEl.textContent = trimmed;
+                            nameLabelEl.classList.toggle('hidden', !trimmed);
+                        }
                     }
 
                     const swatchesEl = rowEl.querySelector('.swatches-strip');
@@ -2856,7 +3066,7 @@
 
             appState.palettes.forEach((cfg, rowIndex) => {
                 const isSelected = rowIndex === appState.activeIndex;
-                const palette = isSelected ? activePalette : generatePalette(cfg);
+                const palette = isSelected ? activePalette : generatePalette(cfg, frameCache);
 
                 const rowEl = document.createElement('div');
                 rowEl.dataset.paletteRow = String(rowIndex);
@@ -2867,31 +3077,64 @@
                 }`;
                 rowEl.addEventListener('click', () => selectPaletteRow(rowIndex));
 
-                // Display Color Stops slider inside the active palette card only
+                // Display Palette Name & Color Stops inside the active palette card only
                 if (isSelected) {
                     const stopsBar = document.createElement('div');
-                    stopsBar.className = 'flex items-center gap-3 pb-1.5 border-b border-slate-700/60 cursor-default';
+                    stopsBar.className = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-1.5 border-b border-slate-700/60 cursor-default';
                     stopsBar.addEventListener('click', (e) => e.stopPropagation());
                     stopsBar.innerHTML = `
-                        <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
-                        <input type="range" min="3" max="256" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
-                        <input type="number" min="3" max="256" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <label class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
+                            <input type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div class="flex items-center gap-3 flex-1 min-w-[200px] justify-start">
+                            <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
+                            <input type="range" min="3" max="256" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
+                            <input type="number" min="3" max="256" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                        </div>
                     `;
+
+                    const nameEl = stopsBar.querySelector('.active-palette-name-input');
+                    nameEl.value = cfg.name || '';
+                    nameEl.addEventListener('focus', beginPendingUndo);
+                    nameEl.addEventListener('input', (e) => {
+                        state.name = e.target.value.slice(0, 48);
+                        saveSessionState();
+                    });
+                    nameEl.addEventListener('blur', () => {
+                        const trimmed = nameEl.value.trim().slice(0, 48);
+                        state.name = trimmed;
+                        nameEl.value = trimmed;
+                        commitPendingUndo();
+                        updateAll();
+                    });
+                    nameEl.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === 'Escape') {
+                            e.preventDefault();
+                            if (e.key === 'Escape') e.stopPropagation();
+                            e.target.blur();
+                        }
+                    });
 
                     const sliderEl = stopsBar.querySelector('.active-steps-slider');
                     const numEl = stopsBar.querySelector('.active-steps-num');
 
-                    sliderEl.addEventListener('mousedown', beginPendingUndo);
-                    sliderEl.addEventListener('touchstart', beginPendingUndo, { passive: true });
+                    sliderEl.addEventListener('pointerdown', (e) => {
+                        if (isPrimaryPointerAction(e)) beginPendingUndo();
+                    });
                     sliderEl.addEventListener('input', (e) => {
                         beginPendingUndo();
                         state.steps = parseInt(e.target.value, 10);
                         numEl.value = state.steps;
-                        updateAll();
+                        scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
                     });
-                    sliderEl.addEventListener('change', commitPendingUndo);
-                    sliderEl.addEventListener('mouseup', commitPendingUndo);
-                    sliderEl.addEventListener('touchend', commitPendingUndo);
+                    const finishStepsSlider = () => {
+                        flushInteractiveUpdateIfNeeded();
+                        commitPendingUndo();
+                    };
+                    sliderEl.addEventListener('change', finishStepsSlider);
+                    sliderEl.addEventListener('pointerup', finishStepsSlider);
+                    sliderEl.addEventListener('pointercancel', finishStepsSlider);
 
                     numEl.addEventListener('focus', beginPendingUndo);
                     numEl.addEventListener('input', (e) => {
@@ -2917,6 +3160,12 @@
                     });
 
                     rowEl.appendChild(stopsBar);
+                } else {
+                    const trimmedName = typeof cfg.name === 'string' ? cfg.name.trim() : '';
+                    const nameLabel = document.createElement('div');
+                    nameLabel.className = `inactive-palette-name text-xs font-semibold text-slate-300 truncate px-0.5${trimmedName ? '' : ' hidden'}`;
+                    nameLabel.textContent = trimmedName;
+                    rowEl.appendChild(nameLabel);
                 }
 
                 // Main Content Line: Drag Grip + Badge + Swatches Strip + Optional Delete Button
@@ -2940,17 +3189,15 @@
                 `;
                 dragBtn.addEventListener('click', (e) => e.stopPropagation());
                 if (canReorder) {
-                    dragBtn.addEventListener('mousedown', (e) => {
+                    dragBtn.addEventListener('pointerdown', (e) => {
+                        if (!isPrimaryPointerAction(e) || activePointerId !== null) return;
                         e.stopPropagation();
                         e.preventDefault();
-                        startRowDrag(rowIndex, e.clientY);
-                    });
-                    dragBtn.addEventListener('touchstart', (e) => {
-                        e.stopPropagation();
-                        if (e.touches && e.touches[0]) {
-                            startRowDrag(rowIndex, e.touches[0].clientY);
+                        if (dragBtn.setPointerCapture) {
+                            try { dragBtn.setPointerCapture(e.pointerId); } catch (_) {}
                         }
-                    }, { passive: true });
+                        startRowDrag(rowIndex, e.clientY, e.pointerId);
+                    });
                 }
                 mainRowLine.appendChild(dragBtn);
 
@@ -2977,7 +3224,7 @@
                 if (appState.palettes.length > 1) {
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
-                    delBtn.title = `Delete Palette #${rowIndex + 1}`;
+                    delBtn.title = `Delete ${getPaletteDisplayName(cfg, rowIndex)}`;
                     delBtn.className = 'shrink-0 p-2 rounded-lg bg-slate-900/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/80 hover:border-red-500/40 transition-colors';
                     delBtn.innerHTML = `
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3015,7 +3262,9 @@
         }
 
         /* --- 4. Three.js 3D Visualization --- */
-        let scene, camera, renderer, controls, curveObject;
+        let scene, camera, renderer, controls, curveObject, sharedSphereGeo;
+        const activeSpherePool = [];
+        const tmpThreeColor = new THREE.Color();
 
         function init3D() {
             const container = document.getElementById('3d-container');
@@ -3033,6 +3282,8 @@
             controls.target.set(0, 5, 0);
             controls.enableDamping = true;
             controls.dampingFactor = 0.05;
+
+            sharedSphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
 
             // Draw bounding cylinder (Visual representation of OKlch space)
             // L is Y-axis (0 to 1 -> scaled 0 to 10). Radius is C (max 0.4 -> scaled to 4)
@@ -3063,6 +3314,11 @@
                 new THREE.LineBasicMaterial({ vertexColors: true, linewidth: 3 })
             );
             scene.add(curveObject);
+
+            scene.ghostGroup = new THREE.Group();
+            scene.add(scene.ghostGroup);
+            scene.stopSpheres = new THREE.Group();
+            scene.add(scene.stopSpheres);
 
             // Allow clicking inactive (ghost) curves or spheres in 3D space to switch active palette
             const raycaster = new THREE.Raycaster();
@@ -3125,144 +3381,211 @@
             renderer.render(scene, camera);
         }
 
-        function update3D(palette) {
+        function update3D(palette, activeOnly = false, frameCache = null) {
             if (!curveObject) return;
 
-            // Render non-selected palettes as 25% opacity clickable ghosts in 3D space
-            if (!scene.ghostGroup) {
-                scene.ghostGroup = new THREE.Group();
-                scene.add(scene.ghostGroup);
-            }
-            while (scene.ghostGroup.children.length > 0) {
-                let child = scene.ghostGroup.children[0];
-                scene.ghostGroup.remove(child);
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) child.material.dispose();
-            }
+            // Rebuild non-selected ghost palettes only when structure, selection, or global modes change
+            const needsGhostRebuild = !activeOnly || (appState.palettes.length > 1 && scene.ghostGroup.children.length === 0);
+            if (needsGhostRebuild) {
+                while (scene.ghostGroup.children.length > 0) {
+                    const child = scene.ghostGroup.children[0];
+                    scene.ghostGroup.remove(child);
+                    if (child.geometry && child.geometry !== sharedSphereGeo) child.geometry.dispose();
+                    if (child.material) child.material.dispose();
+                }
 
-            const ghostSphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
-            appState.palettes.forEach((cfg, idx) => {
-                if (idx === appState.activeIndex) return;
+                appState.palettes.forEach((cfg, idx) => {
+                    if (idx === appState.activeIndex) return;
 
-                let gD2m = buildCurveData(t => getPointAtT1(t, cfg)).pts;
-                let gM2l = buildCurveData(t => getPointAtT2(t, cfg)).pts;
-                let gAllPts = [...gD2m, ...gM2l];
+                    const curves = getPaletteCurves(cfg, frameCache);
+                    const gD2m = curves.d2m.pts;
+                    const gM2l = curves.m2l.pts;
+                    const gTotal = gD2m.length + gM2l.length;
 
-                let gPts = [];
-                let gColors = [];
-                gAllPts.forEach(p => {
-                    let r = (p.c / MAX_C) * 4;
-                    let a = p.h * Math.PI / 180;
-                    gPts.push(new THREE.Vector3(r * Math.cos(a), p.l * 10, -r * Math.sin(a)));
+                    const gPos = new Float32Array(gTotal * 3);
+                    const gCol = new Float32Array(gTotal * 3);
+                    let offset = 0;
+                    for (let seg = 0; seg < 2; seg++) {
+                        const segPts = seg === 0 ? gD2m : gM2l;
+                        for (let i = 0; i < segPts.length; i++) {
+                            const p = segPts[i];
+                            const r = (p.c / MAX_C) * 4;
+                            const a = p.h * Math.PI / 180;
+                            gPos[offset] = r * Math.cos(a);
+                            gPos[offset + 1] = p.l * 10;
+                            gPos[offset + 2] = -r * Math.sin(a);
 
-                    let hex = getPreviewHex(p.l, p.c, p.h);
-                    let color = new THREE.Color(hex);
-                    gColors.push(color.r, color.g, color.b);
-                });
+                            tmpThreeColor.set(getPreviewHex(p.l, p.c, p.h));
+                            gCol[offset] = tmpThreeColor.r;
+                            gCol[offset + 1] = tmpThreeColor.g;
+                            gCol[offset + 2] = tmpThreeColor.b;
+                            offset += 3;
+                        }
+                    }
 
-                let gCurveGeo = new THREE.BufferGeometry().setFromPoints(gPts);
-                gCurveGeo.setAttribute('color', new THREE.Float32BufferAttribute(gColors, 3));
-                let gCurveMat = new THREE.LineBasicMaterial({
-                    vertexColors: true,
-                    linewidth: 3,
-                    transparent: true,
-                    opacity: 0.25,
-                    depthWrite: false
-                });
-                const gCurveLine = new THREE.Line(gCurveGeo, gCurveMat);
-                gCurveLine.userData.paletteIndex = idx;
-                scene.ghostGroup.add(gCurveLine);
-
-                let gPalette = generatePalette(cfg);
-                gPalette.forEach(p => {
-                    let r = (p.c / MAX_C) * 4;
-                    let a = p.h * Math.PI / 180;
-                    let x = r * Math.cos(a);
-                    let z = -r * Math.sin(a);
-                    let y = p.l * 10;
-
-                    let hex = getPreviewHex(p.l, p.c, p.h);
-                    let mat = new THREE.MeshBasicMaterial({
-                        color: hex,
+                    const gCurveGeo = new THREE.BufferGeometry();
+                    gCurveGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+                    gCurveGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+                    const gCurveMat = new THREE.LineBasicMaterial({
+                        vertexColors: true,
+                        linewidth: 3,
                         transparent: true,
                         opacity: 0.25,
                         depthWrite: false
                     });
-                    let mesh = new THREE.Mesh(ghostSphereGeo, mat);
-                    mesh.position.set(x, y, z);
-                    mesh.userData.paletteIndex = idx;
-                    scene.ghostGroup.add(mesh);
+                    const gCurveLine = new THREE.Line(gCurveGeo, gCurveMat);
+                    gCurveLine.userData.paletteIndex = idx;
+                    scene.ghostGroup.add(gCurveLine);
+
+                    const gPalette = generatePalette(cfg, frameCache);
+                    for (let i = 0; i < gPalette.length; i++) {
+                        const p = gPalette[i];
+                        const r = (p.c / MAX_C) * 4;
+                        const a = p.h * Math.PI / 180;
+                        const hex = getPreviewHex(p.l, p.c, p.h);
+                        const mat = new THREE.MeshBasicMaterial({
+                            color: hex,
+                            transparent: true,
+                            opacity: 0.25,
+                            depthWrite: false
+                        });
+                        const mesh = new THREE.Mesh(sharedSphereGeo, mat);
+                        mesh.position.set(r * Math.cos(a), p.l * 10, -r * Math.sin(a));
+                        mesh.userData.paletteIndex = idx;
+                        scene.ghostGroup.add(mesh);
+                    }
                 });
-            });
-
-            let pts = [];
-            let colors = [];
-
-            let d2m = buildCurveData(getPointAtT1).pts;
-            let m2l = buildCurveData(getPointAtT2).pts;
-            let allPts = [...d2m, ...m2l];
-
-            allPts.forEach(p => {
-                let r = (p.c / MAX_C) * 4;
-                let a = p.h * Math.PI / 180;
-
-                // Map to ThreeJS space (X=Chroma*cosH, Z=-Chroma*sinH, Y=Lightness)
-                pts.push(new THREE.Vector3(r * Math.cos(a), p.l * 10, -r * Math.sin(a)));
-
-                let hex = getPreviewHex(p.l, p.c, p.h);
-                let color = new THREE.Color(hex);
-                colors.push(color.r, color.g, color.b);
-            });
-
-            curveObject.geometry.setFromPoints(pts);
-            curveObject.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-
-            // Generate Palette Spheres
-            if (!scene.stopSpheres) {
-                scene.stopSpheres = new THREE.Group();
-                scene.add(scene.stopSpheres);
-            }
-            // Cleanup old spheres
-            while(scene.stopSpheres.children.length > 0) {
-                let child = scene.stopSpheres.children[0];
-                scene.stopSpheres.remove(child);
-                child.geometry.dispose();
-                if (child.material) child.material.dispose();
             }
 
-            if (palette) {
-                const sphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
-                palette.forEach(p => {
-                    let r = (p.c / MAX_C) * 4;
-                    let a = p.h * Math.PI / 180;
-                    let x = r * Math.cos(a);
-                    let z = -r * Math.sin(a);
-                    let y = p.l * 10;
+            // Update active curve in-place using pre-allocated BufferAttributes
+            const activeCurves = getPaletteCurves(state, frameCache);
+            const d2m = activeCurves.d2m.pts;
+            const m2l = activeCurves.m2l.pts;
+            const vertCount = d2m.length + m2l.length;
 
-                    let hex = getPreviewHex(p.l, p.c, p.h);
-                    let mat = new THREE.MeshBasicMaterial({ color: hex });
-                    let mesh = new THREE.Mesh(sphereGeo, mat);
-                    mesh.position.set(x, y, z);
+            let posAttr = curveObject.geometry.getAttribute('position');
+            let colAttr = curveObject.geometry.getAttribute('color');
+            if (!posAttr || posAttr.count !== vertCount) {
+                posAttr = new THREE.BufferAttribute(new Float32Array(vertCount * 3), 3);
+                colAttr = new THREE.BufferAttribute(new Float32Array(vertCount * 3), 3);
+                curveObject.geometry.setAttribute('position', posAttr);
+                curveObject.geometry.setAttribute('color', colAttr);
+            }
 
-                    scene.stopSpheres.add(mesh);
-                });
+            const posArr = posAttr.array;
+            const colArr = colAttr.array;
+            let offset = 0;
+            for (let seg = 0; seg < 2; seg++) {
+                const segPts = seg === 0 ? d2m : m2l;
+                for (let i = 0; i < segPts.length; i++) {
+                    const p = segPts[i];
+                    const r = (p.c / MAX_C) * 4;
+                    const a = p.h * Math.PI / 180;
+                    posArr[offset] = r * Math.cos(a);
+                    posArr[offset + 1] = p.l * 10;
+                    posArr[offset + 2] = -r * Math.sin(a);
+
+                    tmpThreeColor.set(getPreviewHex(p.l, p.c, p.h));
+                    colArr[offset] = tmpThreeColor.r;
+                    colArr[offset + 1] = tmpThreeColor.g;
+                    colArr[offset + 2] = tmpThreeColor.b;
+                    offset += 3;
+                }
+            }
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+            curveObject.geometry.computeBoundingSphere();
+
+            // Reuse active stop sphere meshes & materials in-place
+            const stopCount = palette ? palette.length : 0;
+            while (activeSpherePool.length < stopCount) {
+                const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const mesh = new THREE.Mesh(sharedSphereGeo, mat);
+                scene.stopSpheres.add(mesh);
+                activeSpherePool.push({ mesh, mat });
+            }
+            for (let i = 0; i < activeSpherePool.length; i++) {
+                const entry = activeSpherePool[i];
+                if (i < stopCount) {
+                    const p = palette[i];
+                    const r = (p.c / MAX_C) * 4;
+                    const a = p.h * Math.PI / 180;
+                    entry.mesh.visible = true;
+                    entry.mesh.position.set(r * Math.cos(a), p.l * 10, -r * Math.sin(a));
+                    entry.mat.color.set(getPreviewHex(p.l, p.c, p.h));
+                } else {
+                    entry.mesh.visible = false;
+                }
+            }
+        }
+
+        // RequestAnimationFrame coalescing for smooth 2D/3D drags
+        let pendingUpdateRaf = null;
+        let pendingUpdateOpts = null;
+        let pendingDeferredSave = false;
+
+        function scheduleInteractiveUpdate(opts = {}) {
+            pendingUpdateOpts = {
+                skipInputId: opts.skipInputId ?? null,
+                skipStepsInput: Boolean(opts.skipStepsInput),
+                activeOnly: opts.activeOnly !== false,
+                isDragging: opts.isDragging !== false,
+                deferSave: opts.deferSave !== false
+            };
+            if (pendingUpdateRaf !== null) return;
+            pendingUpdateRaf = requestAnimationFrame(() => {
+                pendingUpdateRaf = null;
+                const nextOpts = pendingUpdateOpts || {};
+                pendingUpdateOpts = null;
+                updateAll(nextOpts.skipInputId, nextOpts.skipStepsInput, nextOpts);
+            });
+        }
+
+        function flushInteractiveUpdateIfNeeded(forceFull = false) {
+            const hadPendingRaf = pendingUpdateRaf !== null;
+            if (hadPendingRaf) {
+                cancelAnimationFrame(pendingUpdateRaf);
+                pendingUpdateRaf = null;
+                pendingUpdateOpts = null;
+            }
+            if (forceFull || hadPendingRaf || bgRenderedAsPreview || pendingDeferredSave) {
+                updateAll();
             }
         }
 
         // Core Update loop (Triggers on any state change)
-        function updateAll(skipInputId = null, skipStepsInput = false) {
+        function updateAll(skipInputId = null, skipStepsInput = false, opts = {}) {
+            if (pendingUpdateRaf !== null && !opts.isDragging) {
+                cancelAnimationFrame(pendingUpdateRaf);
+                pendingUpdateRaf = null;
+                pendingUpdateOpts = null;
+            }
+
+            const activeOnly = Boolean(opts.activeOnly);
+            const isDragging = Boolean(opts.isDragging);
+            const deferSave = Boolean(opts.deferSave);
+            if (!isDragging) {
+                bgRenderedAsPreview = false;
+            }
+
+            const frameCache = new Map();
             state = appState.palettes[appState.activeIndex];
             syncSidebar(skipInputId);
-            updateSVGs();
-            renderLCBackground(); // dynamically updates the LC background if the mid hue, gamut mapping, or value check changed
-            renderHCBackground(); // dynamically updates the HC background if mid lightness, gamut mapping, or value check changed
-            let generatedPalette = generatePalette(state);
+            updateSVGs(activeOnly, frameCache);
+            renderLCBackground(isDragging); // dynamically updates the LC background if the mid hue, gamut mapping, or value check changed
+            renderHCBackground(isDragging); // dynamically updates the HC background if mid lightness, gamut mapping, or value check changed
+            const generatedPalette = generatePalette(state, frameCache);
             buildMinimizedSwatchStrip(generatedPalette, state);
             if (uiState.paletteDrawerExpanded) {
-                renderAllPaletteRows(generatedPalette, skipStepsInput);
+                renderAllPaletteRows(generatedPalette, skipStepsInput, activeOnly, frameCache);
             }
-            update3D(generatedPalette);
-            saveSessionState();
+            update3D(generatedPalette, activeOnly, frameCache);
+            if (deferSave) {
+                pendingDeferredSave = true;
+            } else {
+                pendingDeferredSave = false;
+                saveSessionState();
+            }
         }
 
         // App Initialization
@@ -3277,10 +3600,73 @@
             updateAll();
         };
 
-        // Register Service Worker for offline PWA support
+        // Register Service Worker for offline PWA support & prompt cleanly on updates
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                let pendingSwWorker = null;
+                let swUpdateRequested = false;
+                let swRefreshing = false;
+
+                const updateBanner = document.getElementById('sw-update-banner');
+                const reloadBtn = document.getElementById('sw-update-reload-btn');
+                const dismissBtn = document.getElementById('sw-update-dismiss-btn');
+
+                function showSwUpdateBanner(worker) {
+                    if (!worker || !updateBanner) return;
+                    pendingSwWorker = worker;
+                    updateBanner.classList.remove('hidden');
+                    updateBanner.classList.add('flex');
+                }
+
+                function hideSwUpdateBanner() {
+                    if (!updateBanner) return;
+                    updateBanner.classList.add('hidden');
+                    updateBanner.classList.remove('flex');
+                }
+
+                if (reloadBtn) {
+                    reloadBtn.addEventListener('click', () => {
+                        if (!pendingSwWorker) return;
+                        swUpdateRequested = true;
+                        reloadBtn.disabled = true;
+                        reloadBtn.textContent = 'Updating...';
+                        pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+                    });
+                }
+
+                if (dismissBtn) {
+                    dismissBtn.addEventListener('click', hideSwUpdateBanner);
+                }
+
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (!swUpdateRequested || swRefreshing) return;
+                    swRefreshing = true;
+                    window.location.reload();
+                });
+
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                    if (reg.waiting && navigator.serviceWorker.controller) {
+                        showSwUpdateBanner(reg.waiting);
+                    }
+
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                showSwUpdateBanner(newWorker);
+                            }
+                        });
+                    });
+
+                    let lastUpdateCheck = Date.now();
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 30 * 60 * 1000) {
+                            lastUpdateCheck = Date.now();
+                            reg.update().catch(() => {});
+                        }
+                    });
+                }).catch((err) => {
                     console.warn('Service worker registration failed:', err);
                 });
             });

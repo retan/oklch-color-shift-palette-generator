@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oklch-palette-v1';
+const CACHE_NAME = 'oklch-palette-v2';
 
 // Core local app files using relative paths so GitHub Pages subpaths work cleanly
 const APP_SHELL_ASSETS = [
@@ -17,11 +17,20 @@ const CDN_ASSETS = [
     'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
 ];
 
-// Install event: cache app shell and pre-warm external CDN dependencies
+// Install event: cache fresh app shell assets and pre-warm external CDN dependencies
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(async (cache) => {
-            await cache.addAll(APP_SHELL_ASSETS);
+            await Promise.all(
+                APP_SHELL_ASSETS.map(async (asset) => {
+                    const response = await fetch(asset, { cache: 'reload' });
+                    if (!response || !response.ok) {
+                        throw new Error(`Failed to precache ${asset}`);
+                    }
+                    await cache.put(asset, response);
+                })
+            );
+
             // Cache external scripts individually so an opaque response never blocks installation
             await Promise.allSettled(
                 CDN_ASSETS.map(async (url) => {
@@ -33,7 +42,6 @@ self.addEventListener('install', (event) => {
             );
         })
     );
-    self.skipWaiting();
 });
 
 // Activate event: remove outdated caches when CACHE_NAME is bumped
@@ -45,14 +53,61 @@ self.addEventListener('activate', (event) => {
                     .filter((name) => name !== CACHE_NAME)
                     .map((name) => caches.delete(name))
             )
-        )
+        ).then(() => self.clients.claim())
     );
-    self.clients.claim();
 });
 
-// Fetch event: serve cached assets immediately while updating cache in the background
+// Allow the app UI to trigger immediate activation once the user accepts an update
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
+
+function isNavigationOrShellHtml(request, url) {
+    if (request.mode === 'navigate') return true;
+    if (url.origin !== self.location.origin) return false;
+    return url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+}
+
+// Fetch event:
+// - Network-First (with offline cache fallback) for HTML navigations so releases appear right away
+// - Stale-While-Revalidate for static/CDN assets
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
+
+    const url = new URL(event.request.url);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+    if (isNavigationOrShellHtml(event.request, url)) {
+        event.respondWith(
+            (async () => {
+                try {
+                    const networkResponse = await fetch(event.request.url, { cache: 'no-cache' });
+                    if (networkResponse && networkResponse.ok && !networkResponse.redirected) {
+                        const cache = await caches.open(CACHE_NAME);
+                        await cache.put(event.request, networkResponse.clone());
+                        await cache.put('./index.html', networkResponse.clone());
+                        return networkResponse;
+                    }
+                    if (networkResponse && networkResponse.redirected) {
+                        return fetch(event.request);
+                    }
+                } catch (_) {
+                    // Offline or network error: fall back to cached shell below
+                }
+
+                const cachedMatch =
+                    (await caches.match(event.request)) ||
+                    (await caches.match('./index.html')) ||
+                    (await caches.match('./'));
+                if (cachedMatch) return cachedMatch;
+
+                return fetch(event.request);
+            })()
+        );
+        return;
+    }
 
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
@@ -68,7 +123,11 @@ self.addEventListener('fetch', (event) => {
                 })
                 .catch(() => cachedResponse);
 
-            return cachedResponse || networkFetch;
+            if (cachedResponse) {
+                event.waitUntil(networkFetch.catch(() => {}));
+                return cachedResponse;
+            }
+            return networkFetch;
         })
     );
 });
