@@ -292,7 +292,7 @@
     <div class="flex flex-col flex-1 min-h-0 lg:flex-row lg:overflow-hidden">
 
         <!-- Sidebar Controls -->
-        <aside class="w-full lg:w-80 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:overflow-y-auto z-10 shrink-0">
+        <aside class="w-full lg:w-[375px] bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:overflow-y-auto z-10 shrink-0">
             <div class="p-4 border-b border-slate-800">
                 <div class="flex items-start justify-between gap-2">
                     <div>
@@ -356,10 +356,10 @@
         <!-- Main Visualization Area -->
         <main class="flex flex-col flex-1 min-h-0 bg-slate-950 relative lg:overflow-hidden">
 
-            <div class="grid grid-cols-1 lg:flex-1 xl:grid-cols-3 gap-4 xl:gap-5 p-4 xl:p-5 lg:overflow-y-auto">
+            <div class="grid grid-cols-1 lg:flex-1 xl:grid-cols-3 xl:grid-rows-[minmax(0,1fr)] xl:min-h-0 gap-4 xl:gap-5 p-4 xl:p-5 lg:overflow-y-auto">
 
                 <!-- L vs C Editor -->
-                <div id="card-lc" class="editor-card flex flex-col items-center bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                <div id="card-lc" class="editor-card flex flex-col items-center bg-slate-900/50 p-4 rounded-xl border border-slate-800 xl:min-h-0">
                     <div id="lc-header" class="editor-header w-full flex flex-wrap items-center justify-between gap-2 mb-4">
                         <h2 class="text-sm font-semibold text-slate-300 tracking-wider uppercase">Lightness vs Chroma</h2>
                         <button id="expand-lc-btn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700/80 transition-colors" title="Expand editor to full viewport">
@@ -369,61 +369,63 @@
                             <span id="expand-lc-label">Expand</span>
                         </button>
                     </div>
-                    <div id="lc-stage" class="editor-stage relative w-full max-w-[300px] aspect-square rounded-lg shadow-inner border border-slate-700/50 overflow-hidden">
-                        <canvas id="bg-lc" width="300" height="300" class="absolute inset-0 w-full h-full"></canvas>
-                        <svg id="svg-lc" viewBox="0 0 300 300" class="editor-canvas-svg absolute inset-0 w-full h-full select-none touch-none bg-transparent">
-                            <!-- Grid generated dynamically -->
-                            <g id="lc-grid"></g>
+                    <div class="w-full flex flex-col items-center xl:flex-1 xl:justify-center xl:min-h-0">
+                        <div id="lc-stage" class="editor-stage relative w-full max-w-[300px] aspect-square rounded-lg shadow-inner border border-slate-700/50 overflow-hidden">
+                            <canvas id="bg-lc" width="300" height="300" class="absolute inset-0 w-full h-full"></canvas>
+                            <svg id="svg-lc" viewBox="0 0 300 300" class="editor-canvas-svg absolute inset-0 w-full h-full select-none touch-none bg-transparent">
+                                <!-- Grid generated dynamically -->
+                                <g id="lc-grid"></g>
 
-                            <!-- Non-selected palette ghosts (click to switch active palette) -->
-                            <g id="lc-ghosts"></g>
+                                <!-- Non-selected palette ghosts (click to switch active palette) -->
+                                <g id="lc-ghosts"></g>
 
-                            <!-- Connecting handle lines -->
-                            <line id="lc-h1-line" class="handle-line" />
-                            <line id="lc-h2-line" class="handle-line" />
-                            <line id="lc-h3-line" class="handle-line" />
-                            <line id="lc-h4-line" class="handle-line" />
+                                <!-- Connecting handle lines -->
+                                <line id="lc-h1-line" class="handle-line" />
+                                <line id="lc-h2-line" class="handle-line" />
+                                <line id="lc-h3-line" class="handle-line" />
+                                <line id="lc-h4-line" class="handle-line" />
 
-                            <!-- Curves -->
-                            <path id="lc-curve-1" class="curve-1" />
-                            <path id="lc-curve-2" class="curve-2" />
+                                <!-- Curves -->
+                                <path id="lc-curve-1" class="curve-1" />
+                                <path id="lc-curve-2" class="curve-2" />
 
-                            <!-- Draggable Nodes -->
-                            <circle id="lc-h-d-out" class="ctrl-point point" />
-                            <circle id="lc-h-m-in" class="ctrl-point point" />
-                            <circle id="lc-h-m-out" class="ctrl-point point" />
-                            <circle id="lc-h-l-in" class="ctrl-point point" />
+                                <!-- Draggable Nodes -->
+                                <circle id="lc-h-d-out" class="ctrl-point point" />
+                                <circle id="lc-h-m-in" class="ctrl-point point" />
+                                <circle id="lc-h-m-out" class="ctrl-point point" />
+                                <circle id="lc-h-l-in" class="ctrl-point point" />
 
-                            <circle id="lc-d" class="main-point point" />
-                            <circle id="lc-d-inner" r="3.5" class="inner-point" />
-                            <circle id="lc-m" class="main-point point" />
-                            <circle id="lc-m-inner" r="3.5" class="inner-point" />
-                            <circle id="lc-l" class="main-point point" />
-                            <circle id="lc-l-inner" r="3.5" class="inner-point" />
-                        </svg>
-                    </div>
-                    <div id="lc-caption" class="editor-caption w-full max-w-[300px] flex justify-between text-[10px] text-slate-500 mt-2 px-1">
-                        <span>0 Chroma</span>
-                        <span>0.4 Chroma</span>
-                    </div>
-                    <div id="lc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
-                        <button id="reflect-lc-l" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Lightness of all stops and handles around 0.5">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+                                <circle id="lc-d" class="main-point point" />
+                                <circle id="lc-d-inner" r="3.5" class="inner-point" />
+                                <circle id="lc-m" class="main-point point" />
+                                <circle id="lc-m-inner" r="3.5" class="inner-point" />
+                                <circle id="lc-l" class="main-point point" />
+                                <circle id="lc-l-inner" r="3.5" class="inner-point" />
                             </svg>
-                            <span>Invert L (0.5)</span>
-                        </button>
-                        <button id="reflect-lc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
-                            </svg>
-                            <span>Invert C (0.2)</span>
-                        </button>
+                        </div>
+                        <div id="lc-caption" class="editor-caption w-full max-w-[300px] flex justify-between text-[10px] text-slate-500 mt-2 px-1">
+                            <span>0 Chroma</span>
+                            <span>0.4 Chroma</span>
+                        </div>
+                        <div id="lc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
+                            <button id="reflect-lc-l" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Lightness of all stops and handles around 0.5">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+                                </svg>
+                                <span>Invert L (0.5)</span>
+                            </button>
+                            <button id="reflect-lc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                                </svg>
+                                <span>Invert C (0.2)</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <!-- H vs C Editor -->
-                <div id="card-hc" class="editor-card flex flex-col items-center bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                <div id="card-hc" class="editor-card flex flex-col items-center bg-slate-900/50 p-4 rounded-xl border border-slate-800 xl:min-h-0">
                     <div id="hc-header" class="editor-header w-full flex flex-wrap items-center justify-between gap-2 mb-4">
                         <h2 class="text-sm font-semibold text-slate-300 tracking-wider uppercase">Hue vs Chroma (Polar)</h2>
                         <button id="expand-hc-btn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700/80 transition-colors" title="Expand editor to full viewport">
@@ -433,62 +435,64 @@
                             <span id="expand-hc-label">Expand</span>
                         </button>
                     </div>
-                    <div id="hc-stage" class="editor-stage relative w-full max-w-[300px] aspect-square rounded-full shadow-inner border border-slate-700/50 overflow-hidden">
-                        <canvas id="bg-hc" width="300" height="300" class="absolute inset-0 w-full h-full"></canvas>
-                        <svg id="svg-hc" viewBox="0 0 300 300" class="editor-canvas-svg absolute inset-0 w-full h-full select-none touch-none bg-transparent overflow-visible">
-                            <!-- Grid generated dynamically -->
-                            <g id="hc-grid"></g>
+                    <div class="w-full flex flex-col items-center xl:flex-1 xl:justify-center xl:min-h-0">
+                        <div id="hc-stage" class="editor-stage relative w-full max-w-[300px] aspect-square rounded-full shadow-inner border border-slate-700/50 overflow-hidden">
+                            <canvas id="bg-hc" width="300" height="300" class="absolute inset-0 w-full h-full"></canvas>
+                            <svg id="svg-hc" viewBox="0 0 300 300" class="editor-canvas-svg absolute inset-0 w-full h-full select-none touch-none bg-transparent overflow-visible">
+                                <!-- Grid generated dynamically -->
+                                <g id="hc-grid"></g>
 
-                            <!-- Non-selected palette ghosts (click to switch active palette) -->
-                            <g id="hc-ghosts"></g>
+                                <!-- Non-selected palette ghosts (click to switch active palette) -->
+                                <g id="hc-ghosts"></g>
 
-                            <!-- Connecting handle lines -->
-                            <line id="hc-h1-line" class="handle-line" />
-                            <line id="hc-h2-line" class="handle-line" />
-                            <line id="hc-h3-line" class="handle-line" />
-                            <line id="hc-h4-line" class="handle-line" />
+                                <!-- Connecting handle lines -->
+                                <line id="hc-h1-line" class="handle-line" />
+                                <line id="hc-h2-line" class="handle-line" />
+                                <line id="hc-h3-line" class="handle-line" />
+                                <line id="hc-h4-line" class="handle-line" />
 
-                            <!-- Curves -->
-                            <path id="hc-curve-1" class="curve-1" />
-                            <path id="hc-curve-2" class="curve-2" />
+                                <!-- Curves -->
+                                <path id="hc-curve-1" class="curve-1" />
+                                <path id="hc-curve-2" class="curve-2" />
 
-                            <!-- Draggable Nodes -->
-                            <circle id="hc-h-d-out" class="ctrl-point point" />
-                            <circle id="hc-h-m-in" class="ctrl-point point" />
-                            <circle id="hc-h-m-out" class="ctrl-point point" />
-                            <circle id="hc-h-l-in" class="ctrl-point point" />
+                                <!-- Draggable Nodes -->
+                                <circle id="hc-h-d-out" class="ctrl-point point" />
+                                <circle id="hc-h-m-in" class="ctrl-point point" />
+                                <circle id="hc-h-m-out" class="ctrl-point point" />
+                                <circle id="hc-h-l-in" class="ctrl-point point" />
 
-                            <circle id="hc-d" class="main-point point" />
-                            <circle id="hc-d-inner" r="3.5" class="inner-point" />
-                            <circle id="hc-m" class="main-point point" />
-                            <circle id="hc-m-inner" r="3.5" class="inner-point" />
-                            <circle id="hc-l" class="main-point point" />
-                            <circle id="hc-l-inner" r="3.5" class="inner-point" />
-                        </svg>
-                    </div>
-                    <div id="hc-caption" class="editor-caption w-full max-w-[300px] text-center text-[10px] text-slate-500 mt-2">
-                        Radial Distance = Chroma | Angle = Hue
-                    </div>
-                    <div id="hc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
-                        <button id="reflect-hc-h" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Hue of all stops and handles around 0°">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                <circle id="hc-d" class="main-point point" />
+                                <circle id="hc-d-inner" r="3.5" class="inner-point" />
+                                <circle id="hc-m" class="main-point point" />
+                                <circle id="hc-m-inner" r="3.5" class="inner-point" />
+                                <circle id="hc-l" class="main-point point" />
+                                <circle id="hc-l-inner" r="3.5" class="inner-point" />
                             </svg>
-                            <span>Invert H (0°)</span>
-                        </button>
-                        <button id="reflect-hc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
-                            </svg>
-                            <span>Invert C (0.2)</span>
-                        </button>
+                        </div>
+                        <div id="hc-caption" class="editor-caption w-full max-w-[300px] text-center text-[10px] text-slate-500 mt-2">
+                            Radial Distance = Chroma | Angle = Hue
+                        </div>
+                        <div id="hc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
+                            <button id="reflect-hc-h" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Hue of all stops and handles around 0°">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                <span>Invert H (0°)</span>
+                            </button>
+                            <button id="reflect-hc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                                </svg>
+                                <span>Invert C (0.2)</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <!-- 3D Viewer -->
-                <div class="flex flex-col bg-slate-900/50 p-4 rounded-xl border border-slate-800 xl:row-span-1 xl:col-span-1 h-[340px] sm:h-[400px] xl:h-auto">
+                <div class="flex flex-col bg-slate-900/50 p-4 rounded-xl border border-slate-800 xl:row-span-1 xl:col-span-1 h-[340px] sm:h-[400px] xl:h-auto xl:min-h-0">
                     <h2 class="text-sm font-semibold text-slate-300 mb-4 tracking-wider uppercase text-center">3D OKlch Space</h2>
-                    <div id="3d-container" class="flex-1 w-full bg-slate-900 rounded-lg shadow-inner border border-slate-700/50 overflow-hidden relative cursor-move"></div>
+                    <div id="3d-container" class="flex-1 min-h-0 w-full bg-slate-900 rounded-lg shadow-inner border border-slate-700/50 overflow-hidden relative cursor-move"></div>
                 </div>
 
             </div>
