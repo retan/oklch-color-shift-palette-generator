@@ -18,7 +18,7 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Hue vs. Chroma (Polar):** Circular cross-section with radial Chroma and angular Hue.
   - **sRGB Gamut Boundary Overlays:** Enabling **Gamut Mapping** in the sidebar also shades out-of-gamut regions in both 2D editors with a $50\%$ opacity black overlay—dynamically synced to the Middle Stop's hue in *Lightness vs. Chroma* and to the Middle Stop's lightness in *Hue vs. Chroma (Polar)*.
   - **Full-Viewport Expand Mode:** Click **Expand** on either 2D editor to enlarge its workspace—including title, cross-section canvas, and reflection buttons—to fill the entire viewport with finer nodes and curve strokes for high-precision adjustments (press **Collapse** or `Esc` to exit).
-  - **Collinear Middle Handles:** Independent handle lengths with automatic anti-parallel alignment in OKlab space for smooth curve continuity.
+  - **Link / Unlink Middle Handles:** Toggle the Bézier-handle control in the sidebar beside the Middle Stop's hex input to keep handles aligned in OKlab space, or unlink them to create an intentional sharp pivot. Linking averages the two handle directions while preserving their lengths where the color-space bounds allow.
   - **Global Background Panning:** Drag the canvas background to shift all unlocked stops and handles together along Lightness/Chroma or cylindrical Hue/Chroma. Hold `Shift` while dragging to snap movement to a single axis or cylindrical coordinate.
   - **Quick Reflections:** One-click buttons to invert Lightness around $0.5$, Chroma around $0.2$, or Hue around $0^\circ$.
   - **Stop & Handle Locking:** Lock individual stops (Start, Middle, End) to freeze both the stop node and its attached Bezier control handles across dragging, background panning, and reflection actions.
@@ -30,10 +30,10 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Click-to-Copy Swatches:** Click any output color swatch—in either the minimized strip or the expanded palette rows—to copy its uppercase hex code to the clipboard.
   - **Interactive Ghost Curves & Stop Markers:** Non-selected palettes remain visible at $25\%$ opacity (both curves and stop markers) across both 2D editors and the 3D cylinder view so you can compare and harmonize ramps—hovering highlights an inactive curve in the 2D editors, and clicking any inactive curve or stop marker in either 2D editor or the 3D space switches directly to that palette row.
 - **Session Auto-Save, Undo / Redo, Config JSON, CSS & Infinite Painter Export:**
-  - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, stop counts, locks, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
+  - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, stop counts, locks, middle-handle link states, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
   - Multi-step **Undo** (`Ctrl+Z` / `Cmd+Z`) and **Redo** (`Ctrl+Y` / `Cmd+Shift+Z`) up to $50$ steps.
   - **Export CSS Custom Properties (`.css`):** Opens a live preview dialog to export all palette rows as `:root` CSS variables in `oklch()`, `hex`, or `Both` formats with a customizable `--prefix` (respecting active **Gamut Mapping**), plus one-click **Copy CSS** and **Download `.css`**.
-  - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration (all rows, stops, Bezier handles, lock states, stop counts, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime.
+  - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration (all rows, stops, Bezier handles and link states, lock states, stop counts, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime.
   - **Export Infinite Painter (`.clrs`):** Opens a naming dialog where you can enter a custom **Palette Name** (defaulting to `Color Shift`) saved into the `.clrs` file's `name` property so Infinite Painter displays your chosen title, exporting all palette rows together into a single `<palette_name>.clrs` file across desktop, tablet, and mobile browsers.
 - **Progressive Web App (PWA) Support:**
   - Includes a web app manifest (`manifest.webmanifest`), custom icons, and a Service Worker (`sw.js`) for offline caching, allowing you to install the generator from supported desktop and mobile browsers as a standalone offline-capable app.
@@ -53,6 +53,7 @@ This project is a zero-build, single-file web application.
 | Action | Control / Shortcut |
 | :--- | :--- |
 | **Adjust Curve Shape** | Drag any unlocked stop node or Bezier control handle in either 2D editor |
+| **Link / Unlink Middle Handles** | Click the Bézier-handle toggle beside the Middle Stop's hex input in the sidebar |
 | **Fine-Tune Stop Values** | Use the $L$, $C$, $H$ sliders, synchronized numerical boxes, or Hex inputs |
 | **Lock Stop & Handles** | Click the lock icon next to Start, Middle, or End Stop |
 | **Toggle Tonal Color Scale** | Flip the **Tonal Color Scale** switch at the bottom of the sidebar |

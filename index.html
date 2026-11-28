@@ -554,6 +554,7 @@
                     m_out: { l: 0.75, c: 0.4, h: 340 },
                     l_in:  { l: 0.8,  c: 0.2, h: 10 }
                 },
+                handlesLinked: true,
                 locked: { dark: false, mid: false, light: false },
                 steps: 9
             };
@@ -571,6 +572,7 @@
                     m_out: { ...cfg.handles.m_out },
                     l_in:  { ...cfg.handles.l_in }
                 },
+                handlesLinked: cfg.handlesLinked !== false,
                 locked: { ...cfg.locked },
                 steps: cfg.steps
             };
@@ -649,6 +651,67 @@
             if (handleKey === 'm_in' || handleKey === 'm_out') return Boolean(cfg.locked.mid);
             if (handleKey === 'l_in') return Boolean(cfg.locked.light);
             return false;
+        }
+
+        function alignMiddleHandles(cfg = state) {
+            const mid = oklch_to_oklab(cfg.mid.l, cfg.mid.c, cfg.mid.h);
+            const incomingHandle = oklch_to_oklab(cfg.handles.m_in.l, cfg.handles.m_in.c, cfg.handles.m_in.h);
+            const outgoingHandle = oklch_to_oklab(cfg.handles.m_out.l, cfg.handles.m_out.c, cfg.handles.m_out.h);
+            const incoming = { L: mid.L - incomingHandle.L, a: mid.a - incomingHandle.a, b: mid.b - incomingHandle.b };
+            const outgoing = { L: outgoingHandle.L - mid.L, a: outgoingHandle.a - mid.a, b: outgoingHandle.b - mid.b };
+            const incomingLength = Math.sqrt(incoming.L ** 2 + incoming.a ** 2 + incoming.b ** 2);
+            const outgoingLength = Math.sqrt(outgoing.L ** 2 + outgoing.a ** 2 + outgoing.b ** 2);
+
+            if (incomingLength === 0 && outgoingLength === 0) return;
+
+            const incomingUnit = incomingLength > 0
+                ? { L: incoming.L / incomingLength, a: incoming.a / incomingLength, b: incoming.b / incomingLength }
+                : null;
+            const outgoingUnit = outgoingLength > 0
+                ? { L: outgoing.L / outgoingLength, a: outgoing.a / outgoingLength, b: outgoing.b / outgoingLength }
+                : null;
+            let tangent = incomingUnit && outgoingUnit
+                ? { L: incomingUnit.L + outgoingUnit.L, a: incomingUnit.a + outgoingUnit.a, b: incomingUnit.b + outgoingUnit.b }
+                : (incomingUnit || outgoingUnit);
+            let tangentLength = Math.sqrt(tangent.L ** 2 + tangent.a ** 2 + tangent.b ** 2);
+            if (tangentLength < 1e-8) {
+                tangent = incomingLength >= outgoingLength ? incomingUnit : outgoingUnit;
+                tangentLength = Math.sqrt(tangent.L ** 2 + tangent.a ** 2 + tangent.b ** 2);
+            }
+            tangent = { L: tangent.L / tangentLength, a: tangent.a / tangentLength, b: tangent.b / tangentLength };
+
+            function fitHandle(direction, requestedLength) {
+                const pointAt = distance => oklab_to_oklch(
+                    mid.L + direction.L * distance,
+                    mid.a + direction.a * distance,
+                    mid.b + direction.b * distance
+                );
+                const isInRange = point => point.l >= 0 && point.l <= 1 && point.c <= MAX_C;
+                let low = 0;
+                let high = requestedLength;
+
+                if (!isInRange(pointAt(high))) {
+                    for (let i = 0; i < 24; i++) {
+                        const distance = (low + high) / 2;
+                        if (isInRange(pointAt(distance))) low = distance;
+                        else high = distance;
+                    }
+                    return pointAt(low);
+                }
+                return pointAt(high);
+            }
+
+            const incomingAligned = fitHandle(
+                { L: -tangent.L, a: -tangent.a, b: -tangent.b },
+                incomingLength
+            );
+            const outgoingAligned = fitHandle(tangent, outgoingLength);
+            [incomingAligned, outgoingAligned].forEach((point, index) => {
+                const handle = cfg.handles[index === 0 ? 'm_in' : 'm_out'];
+                handle.l = point.l;
+                handle.c = point.c;
+                handle.h = point.h;
+            });
         }
 
         // Drag & Pan interaction state
@@ -1212,13 +1275,33 @@
                 el.innerHTML = `
                     <div class="flex items-center justify-between mb-2.5">
                         <div class="flex items-center gap-2">
-                            <span class="text-sm font-semibold text-slate-300">${sec.label}</span>
+                            <span class="text-sm font-semibold text-slate-300 whitespace-nowrap shrink-0">${sec.label}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <div class="flex items-center bg-slate-900 border border-slate-700 rounded overflow-hidden">
                                 <input type="color" id="hex-${sec.id}" class="w-8 h-8 p-0 border-0 bg-transparent cursor-pointer">
                                 <input type="text" id="text-${sec.id}" maxlength="7" spellcheck="false" class="w-20 bg-transparent text-xs text-center font-mono uppercase focus:outline-none focus:bg-slate-800 text-slate-300">
                             </div>
+                            ${sec.id === 'mid' ? `
+                                <button id="middle-handles-toggle" type="button" aria-label="Unlink middle handles" aria-pressed="true" class="w-7 h-7 inline-flex items-center justify-center rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-40 disabled:cursor-not-allowed" title="Unlink middle handles">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <g class="middle-handles-linked-icon">
+                                            <path d="M2.5 18c4 0 4.5-8 9.5-8s5.5 8 9.5 8" />
+                                            <path d="M7 10h10" stroke-dasharray="1.5 1.5" opacity=".65" />
+                                            <circle cx="7" cy="10" r="1.7" fill="#0f172a" />
+                                            <circle cx="17" cy="10" r="1.7" fill="#0f172a" />
+                                            <circle cx="12" cy="10" r="2" fill="currentColor" />
+                                        </g>
+                                        <g class="middle-handles-unlinked-icon" style="display:none">
+                                            <path d="M2.5 18c4 0 4.5-8 9.5-8 2 0 3 2 4.5 5 1.2 2.4 2.7 3 5 3" />
+                                            <path d="M7 10h5m0 0 4.5 5" stroke-dasharray="1.5 1.5" opacity=".65" />
+                                            <circle cx="7" cy="10" r="1.7" fill="#0f172a" />
+                                            <circle cx="16.5" cy="15" r="1.7" fill="#0f172a" />
+                                            <circle cx="12" cy="10" r="2" fill="currentColor" />
+                                        </g>
+                                    </svg>
+                                </button>
+                            ` : ''}
                             <button id="lock-${sec.id}" type="button" class="text-slate-500 hover:text-white transition-colors p-1" title="Toggle Lock">
                                 <span id="lock-icon-${sec.id}">${lockSvgOpen}</span>
                             </button>
@@ -1250,6 +1333,15 @@
                     state.locked[sec.id] = !state.locked[sec.id];
                     updateAll();
                 });
+            });
+
+            const middleHandlesToggle = document.getElementById('middle-handles-toggle');
+            middleHandlesToggle.addEventListener('click', () => {
+                if (state.locked.mid) return;
+                recordImmediateUndo();
+                state.handlesLinked = !state.handlesLinked;
+                if (state.handlesLinked) alignMiddleHandles(state);
+                updateAll();
             });
 
             // Bind stop sliders, numerical inputs, color pickers, and hex text fields
@@ -2003,6 +2095,7 @@
                     m_out: sanitizePoint(rawHandles.m_out, def.handles.m_out),
                     l_in: sanitizePoint(rawHandles.l_in, def.handles.l_in)
                 },
+                handlesLinked: raw.handlesLinked === undefined ? def.handlesLinked : Boolean(raw.handlesLinked),
                 locked: {
                     dark: Boolean(rawLocked.dark),
                     mid: Boolean(rawLocked.mid),
@@ -2129,6 +2222,21 @@
                 document.getElementById(`c-${k}`).style.background = `linear-gradient(to right, ${cGrad.join(', ')})`;
                 document.getElementById(`h-${k}`).style.background = `linear-gradient(to right, ${hGrad.join(', ')})`;
             });
+
+            const middleHandlesToggle = document.getElementById('middle-handles-toggle');
+            const middleHandlesLinked = Boolean(state.handlesLinked);
+            const middleStopLocked = Boolean(state.locked.mid);
+            const middleHandlesLabel = middleStopLocked
+                ? 'Unlock Middle Stop to change handle linking'
+                : `${middleHandlesLinked ? 'Unlink' : 'Link'} middle handles`;
+            middleHandlesToggle.setAttribute('aria-label', middleHandlesLabel);
+            middleHandlesToggle.setAttribute('aria-pressed', String(middleHandlesLinked));
+            middleHandlesToggle.disabled = middleStopLocked;
+            middleHandlesToggle.title = middleStopLocked
+                ? middleHandlesLabel
+                : `${middleHandlesLabel} (${middleHandlesLinked ? 'currently linked' : 'currently unlinked'})`;
+            middleHandlesToggle.querySelector('.middle-handles-linked-icon').style.display = middleHandlesLinked ? '' : 'none';
+            middleHandlesToggle.querySelector('.middle-handles-unlinked-icon').style.display = middleHandlesLinked ? 'none' : '';
 
             const tonalToggle = document.getElementById('tonal-scale-toggle');
             if (tonalToggle) {
@@ -2852,8 +2960,8 @@
                     });
                 }
 
-                // Sync collinear mid handles identically to maintain C1 continuity in OKlab space (different lengths allowed)
-                if (dragging.key === 'm_in' || dragging.key === 'm_out') {
+                // When linked, keep the middle handles collinear in OKlab space while preserving their different lengths.
+                if (state.handlesLinked && (dragging.key === 'm_in' || dragging.key === 'm_out')) {
                     let masterKey = dragging.key;
                     let syncKey = masterKey === 'm_in' ? 'm_out' : 'm_in';
 
