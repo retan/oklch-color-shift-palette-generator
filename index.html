@@ -334,17 +334,17 @@
 
                 <!-- Tonal Color Scale, Gamut Mapping & Value Check Switches -->
                 <div class="pt-3 border-t border-slate-800 space-y-2">
-                    <label class="flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Weight end intervals to half the spacing of interior intervals">
+                    <label class="relative flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Weight end intervals to half the spacing of interior intervals">
                         <span class="text-sm font-semibold text-slate-300">Tonal Color Scale</span>
                         <input type="checkbox" id="tonal-scale-toggle" class="sr-only peer">
                         <span class="relative w-9 h-5 shrink-0 bg-slate-700 rounded-full transition-colors peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span>
                     </label>
-                    <label class="flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Map out-of-gamut colors into sRGB by reducing chroma while preserving OKlch Hue and Lightness, and shade out-of-gamut regions in 2D editors">
+                    <label class="relative flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Map out-of-gamut colors into sRGB by reducing chroma while preserving OKlch Hue and Lightness, and shade out-of-gamut regions in 2D editors">
                         <span class="text-sm font-semibold text-slate-300">Gamut Mapping</span>
                         <input type="checkbox" id="hue-gamut-toggle" class="sr-only peer">
                         <span class="relative w-9 h-5 shrink-0 bg-slate-700 rounded-full transition-colors peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span>
                     </label>
-                    <label class="flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Preview colors as grayscale values determined by OKlch Lightness">
+                    <label class="relative flex items-center justify-between gap-3 bg-slate-950 px-3.5 py-2 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer select-none transition-colors" title="Preview colors as grayscale values determined by OKlch Lightness">
                         <span class="text-sm font-semibold text-slate-300">Value (Grayscale) Preview</span>
                         <input type="checkbox" id="value-check-toggle" class="sr-only peer">
                         <span class="relative w-9 h-5 shrink-0 bg-slate-700 rounded-full transition-colors peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></span>
