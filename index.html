@@ -1851,8 +1851,8 @@
 
         function addPaletteRow() {
             recordImmediateUndo();
-            const lastCfg = appState.palettes[appState.palettes.length - 1];
-            const cloned = clonePaletteConfig(lastCfg);
+            const activeCfg = appState.palettes[appState.activeIndex];
+            const cloned = clonePaletteConfig(activeCfg);
             cloned.name = '';
             appState.palettes.push(cloned);
             appState.activeIndex = appState.palettes.length - 1;
