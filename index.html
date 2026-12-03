@@ -36,6 +36,7 @@
         .ghost-hit-curve { stroke: transparent; fill: none; stroke-width: 14; stroke-linecap: round; }
         .editor-canvas-svg { cursor: grab; }
         .editor-canvas-svg.is-panning { cursor: grabbing; }
+        #app-title { filter: contrast(0.5) brightness(1.5) saturate(2); }
 
         /* Palette row drag reordering indicators */
         .palette-row-dragging {
@@ -296,8 +297,8 @@
             <div class="p-4 border-b border-slate-800">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">OKlch Color Shift Palette Generator</h1>
-                        <p class="text-xs text-slate-400 mt-1">3D curve & multi-section visualizer</p>
+                        <h1 id="app-title" class="text-xl font-bold bg-clip-text text-transparent">OKlch Color Shift Palette Generator</h1>
+                        <p class="text-xs text-slate-400 mt-1">Visual palette multi-section editing</p>
                     </div>
                     <div class="flex flex-col items-stretch gap-1.5 shrink-0 pt-0.5">
                         <div class="flex items-center gap-1">
@@ -499,7 +500,7 @@
         </main>
     </div>
 
-    <!-- Bottom Area: Minimized Active Swatch Strip by Default, Expandable Drawer -->
+    <!-- Bottom Area: Minimized Palette Strip by Default, Expandable Drawer -->
     <footer id="palette-footer" class="sticky bottom-0 lg:relative shrink-0 z-30 bg-slate-900 border-t border-slate-700/90 px-3 py-2 sm:px-5 flex flex-col">
         <!-- Expand / Collapse Chevron Tab Above Top-Right Edge -->
         <button
@@ -516,9 +517,10 @@
             </svg>
         </button>
 
-        <!-- Minimized View: Low strip of active palette color swatches only -->
-        <div id="minimized-palette-strip" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
-            <!-- Active palette swatches injected here when minimized -->
+        <!-- Minimized View: Active palette on mobile; all palettes on desktop -->
+        <div id="minimized-palette-strip" class="flex items-center min-w-0 overflow-hidden py-0.5">
+            <div id="minimized-mobile-palette" class="flex lg:hidden items-center gap-1.5 w-full min-w-0 overflow-x-auto"></div>
+            <div id="minimized-desktop-palettes" class="hidden lg:flex items-center gap-1.5 w-full min-w-0 overflow-hidden"></div>
         </div>
 
         <!-- Expanded View: Full palette rows, placeholder row, and export/import actions -->
@@ -748,32 +750,16 @@
             }
             tangent = { L: tangent.L / tangentLength, a: tangent.a / tangentLength, b: tangent.b / tangentLength };
 
-            function fitHandle(direction, requestedLength) {
-                const pointAt = distance => oklab_to_oklch(
-                    mid.L + direction.L * distance,
-                    mid.a + direction.a * distance,
-                    mid.b + direction.b * distance
-                );
-                const isInRange = point => point.l >= 0 && point.l <= 1 && point.c <= MAX_C;
-                let low = 0;
-                let high = requestedLength;
-
-                if (!isInRange(pointAt(high))) {
-                    for (let i = 0; i < 24; i++) {
-                        const distance = (low + high) / 2;
-                        if (isInRange(pointAt(distance))) low = distance;
-                        else high = distance;
-                    }
-                    return pointAt(low);
-                }
-                return pointAt(high);
-            }
-
-            const incomingAligned = fitHandle(
-                { L: -tangent.L, a: -tangent.a, b: -tangent.b },
-                incomingLength
+            const incomingAligned = oklab_to_oklch(
+                mid.L - tangent.L * incomingLength,
+                mid.a - tangent.a * incomingLength,
+                mid.b - tangent.b * incomingLength
             );
-            const outgoingAligned = fitHandle(tangent, outgoingLength);
+            const outgoingAligned = oklab_to_oklch(
+                mid.L + tangent.L * outgoingLength,
+                mid.a + tangent.a * outgoingLength,
+                mid.b + tangent.b * outgoingLength
+            );
             [incomingAligned, outgoingAligned].forEach((point, index) => {
                 const handle = cfg.handles[index === 0 ? 'm_in' : 'm_out'];
                 handle.l = point.l;
@@ -782,8 +768,16 @@
             });
         }
 
+        function clampMiddleHandles(cfg = state) {
+            ['m_in', 'm_out'].forEach(key => {
+                const handle = cfg.handles[key];
+                handle.l = Math.max(0, Math.min(1, handle.l));
+                handle.c = Math.max(0, Math.min(MAX_C, handle.c));
+            });
+        }
+
         // Drag & Pan interaction state
-        let dragging = null;        // { type: 'point' | 'handle', key: string }
+        let dragging = null;        // { type: 'point' | 'handle', key: string, startState?: object }
         let dragSpace = null;       // 'LC' | 'HC'
         let dragChanged = false;
         let bgDragging = false;
@@ -1753,9 +1747,10 @@
         }
 
         function buildMinimizedSwatchStrip(activePalette, cfg) {
-            const minStripEl = document.getElementById('minimized-palette-strip');
-            if (!minStripEl) return;
-            const frag = document.createDocumentFragment();
+            const mobileStripEl = document.getElementById('minimized-mobile-palette');
+            const desktopStripEl = document.getElementById('minimized-desktop-palettes');
+            if (!mobileStripEl || !desktopStripEl) return;
+            const mobileFrag = document.createDocumentFragment();
 
             const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
             if (trimmedName || appState.palettes.length > 1) {
@@ -1764,38 +1759,84 @@
                 nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
                 nameTag.textContent = label;
                 nameTag.title = `Active palette: ${label}`;
-                frag.appendChild(nameTag);
+                mobileFrag.appendChild(nameTag);
             }
 
-            activePalette.forEach((p, i) => {
-                const hex = oklch_to_hex(p.l, p.c, p.h);
-                const previewHex = getPreviewHex(p.l, p.c, p.h);
-                const swatch = document.createElement('div');
-                swatch.className = 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
-                swatch.style.backgroundColor = previewHex;
+            const appendSwatches = (container, palette, paletteCfg, compact = false) => {
+                palette.forEach((p, i) => {
+                    const hex = oklch_to_hex(p.l, p.c, p.h);
+                    const previewHex = getPreviewHex(p.l, p.c, p.h);
+                    const swatch = document.createElement('div');
+                    swatch.className = compact
+                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden'
+                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
+                    swatch.style.backgroundColor = previewHex;
 
-                let label = `Stop ${i + 1}`;
-                if (i === 0) label = 'Start';
-                else if (i === activePalette.length - 1) label = 'End';
-                else if (p === cfg.mid) label = 'Middle';
-                swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
+                    let label = `Stop ${i + 1}`;
+                    if (i === 0) label = 'Start';
+                    else if (i === palette.length - 1) label = 'End';
+                    else if (p === paletteCfg.mid) label = 'Middle';
+                    swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
 
-                swatch.addEventListener('click', () => {
-                    copyHexToClipboard(hex);
-                    const existing = swatch.querySelector('.min-copied-dot');
-                    if (existing) existing.remove();
-                    const dot = document.createElement('span');
-                    dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
-                    dot.textContent = '✓';
-                    swatch.appendChild(dot);
-                    setTimeout(() => dot.remove(), 800);
+                    swatch.addEventListener('click', (event) => {
+                        if (compact) event.stopPropagation();
+                        copyHexToClipboard(hex);
+                        const existing = swatch.querySelector('.min-copied-dot');
+                        if (existing) existing.remove();
+                        const dot = document.createElement('span');
+                        dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
+                        dot.textContent = '✓';
+                        swatch.appendChild(dot);
+                        setTimeout(() => dot.remove(), 800);
+                    });
+
+                    container.appendChild(swatch);
                 });
+            };
 
-                frag.appendChild(swatch);
+            appendSwatches(mobileFrag, activePalette, cfg);
+            mobileStripEl.replaceChildren(mobileFrag);
+
+            const desktopFrag = document.createDocumentFragment();
+            appState.palettes.forEach((paletteCfg, rowIndex) => {
+                const palette = generatePalette(paletteCfg);
+                const label = getPaletteDisplayName(paletteCfg, rowIndex);
+                const paletteGroup = document.createElement('div');
+                paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
+                    rowIndex === appState.activeIndex
+                        ? 'bg-blue-500/10 border-blue-400/40'
+                        : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
+                }`;
+                paletteGroup.title = `Select ${label}`;
+                paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
+
+                const nameTag = document.createElement('span');
+                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1';
+                nameTag.textContent = label;
+                nameTag.title = label;
+                paletteGroup.appendChild(nameTag);
+
+                const swatches = document.createElement('div');
+                swatches.className = 'flex items-center gap-0.5 flex-1 min-w-0';
+                appendSwatches(swatches, palette, paletteCfg, true);
+                paletteGroup.appendChild(swatches);
+                desktopFrag.appendChild(paletteGroup);
             });
 
-            minStripEl.innerHTML = '';
-            minStripEl.appendChild(frag);
+            const addButton = document.createElement('button');
+            addButton.type = 'button';
+            addButton.title = 'Add palette';
+            addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
+            addButton.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Add palette</span>
+            `;
+            addButton.addEventListener('click', addPaletteRow);
+            desktopFrag.appendChild(addButton);
+
+            desktopStripEl.replaceChildren(desktopFrag);
         }
 
         // Multi-palette row selection, addition, deletion, and drag reordering
@@ -3018,7 +3059,13 @@
                     if (el.setPointerCapture) {
                         try { el.setPointerCapture(e.pointerId); } catch (_) {}
                     }
-                    dragging = { type: targetType, key: targetKey };
+                    dragging = {
+                        type: targetType,
+                        key: targetKey,
+                        startState: targetType === 'point' && targetKey === 'mid'
+                            ? clonePaletteConfig(state)
+                            : null
+                    };
                     dragSpace = space;
                     dragChanged = false;
                     beginPendingUndo();
@@ -3130,8 +3177,17 @@
 
                     ['d_out', 'm_in', 'm_out', 'l_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
-                            state.handles[hk].l = Math.max(0, Math.min(1, bgStartState.handles[hk].l + dL));
-                            state.handles[hk].c = Math.max(0, Math.min(MAX_C, bgStartState.handles[hk].c + dC));
+                            const handle = state.handles[hk];
+                            const startHandle = bgStartState.handles[hk];
+                            const l = startHandle.l + dL;
+                            const c = startHandle.c + dC;
+                            if (state.handlesLinked && !bgStartState.locked.mid && (hk === 'm_in' || hk === 'm_out')) {
+                                handle.l = l;
+                                handle.c = c;
+                            } else {
+                                handle.l = Math.max(0, Math.min(1, l));
+                                handle.c = Math.max(0, Math.min(MAX_C, c));
+                            }
                         }
                     });
                 } else {
@@ -3169,10 +3225,21 @@
 
                     ['d_out', 'm_in', 'm_out', 'l_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
-                            state.handles[hk].c = Math.max(0, Math.min(MAX_C, bgStartState.handles[hk].c + dC));
-                            state.handles[hk].h = ((bgStartState.handles[hk].h + dH) % 360 + 360) % 360;
+                            const handle = state.handles[hk];
+                            const c = bgStartState.handles[hk].c + dC;
+                            if (state.handlesLinked && !bgStartState.locked.mid && (hk === 'm_in' || hk === 'm_out')) {
+                                handle.c = c;
+                            } else {
+                                handle.c = Math.max(0, Math.min(MAX_C, c));
+                            }
+                            handle.h = ((bgStartState.handles[hk].h + dH) % 360 + 360) % 360;
                         }
                     });
+                }
+
+                if (state.handlesLinked && !bgStartState.locked.mid) {
+                    alignMiddleHandles(state);
+                    clampMiddleHandles(state);
                 }
 
                 scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
@@ -3224,18 +3291,32 @@
                 // If moving Mid, cleanly shift its handles using OKlab Cartesian space
                 if (old_m_lab) {
                     let new_m_lab = oklch_to_oklab(state.mid.l, state.mid.c, state.mid.h);
-                    let dL = new_m_lab.L - old_m_lab.L;
-                    let da = new_m_lab.a - old_m_lab.a;
-                    let db = new_m_lab.b - old_m_lab.b;
+                    const startMidLab = state.handlesLinked && dragging.startState
+                        ? oklch_to_oklab(
+                            dragging.startState.mid.l,
+                            dragging.startState.mid.c,
+                            dragging.startState.mid.h
+                        )
+                        : old_m_lab;
+                    let dL = new_m_lab.L - startMidLab.L;
+                    let da = new_m_lab.a - startMidLab.a;
+                    let db = new_m_lab.b - startMidLab.b;
 
                     ['m_in', 'm_out'].forEach(hk => {
                         let hndl = state.handles[hk];
-                        let labH = oklch_to_oklab(hndl.l, hndl.c, hndl.h);
+                        const sourceHandle = state.handlesLinked && dragging.startState
+                            ? dragging.startState.handles[hk]
+                            : hndl;
+                        let labH = oklch_to_oklab(sourceHandle.l, sourceHandle.c, sourceHandle.h);
                         let newLch = oklab_to_oklch(labH.L + dL, labH.a + da, labH.b + db);
-                        hndl.l = Math.max(0, Math.min(1, newLch.l));
-                        hndl.c = Math.max(0, Math.min(MAX_C, newLch.c));
+                        hndl.l = newLch.l;
+                        hndl.c = newLch.c;
                         hndl.h = newLch.h;
                     });
+                    if (state.handlesLinked) {
+                        alignMiddleHandles(state);
+                    }
+                    clampMiddleHandles(state);
                 }
 
                 // When linked, keep the middle handles collinear in OKlab space while preserving their different lengths.
@@ -4004,6 +4085,10 @@
             updateSVGs(activeOnly, frameCache);
             renderLCBackground(isDragging); // dynamically updates the LC background if the mid hue, gamut mapping, or value check changed
             renderHCBackground(isDragging); // dynamically updates the HC background if mid lightness, gamut mapping, or value check changed
+            const title = document.getElementById('app-title');
+            const titleStops = [state.dark, state.mid, state.light]
+                .map(stop => getPreviewHex(stop.l, stop.c, stop.h));
+            title.style.backgroundImage = `linear-gradient(to right, ${titleStops.join(', ')})`;
             const generatedPalette = generatePalette(state, frameCache);
             buildMinimizedSwatchStrip(generatedPalette, state);
             if (uiState.paletteDrawerExpanded) {
