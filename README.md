@@ -7,7 +7,7 @@ An interactive, browser-based color palette studio specifically designed to crea
 ## Features
 
 - **Perceptual Color Engine (OKlch + OKlab):**
-  - Edit Start, Middle, and Stop stops precisely using **Lightness ($L$)**, **Chroma ($C$)**, and **Hue ($H$)** sliders, synchronized numerical inputs, or **Hex** color pickers and text fields.
+  - Edit the Start, Middle, and End Stops precisely using **Lightness ($L$)**, **Chroma ($C$)**, and **Hue ($H$)** sliders, synchronized numerical inputs, or **Hex** color pickers and text fields.
   - All cubic Bezier curve interpolations and handle tangents are computed internally in **OKlab** 3D Cartesian space for smooth, natural hue and chroma transitions without muddiness.
   - Adjust between **$3$ and $32$ color stops** using the **Color Stops** slider and numerical input embedded directly inside the active palette card. By default, stops are distributed evenly by perceptual arc length while pinning the closest stop to your exact Middle Stop color.
   - **Tonal Color Scale Mode:** Toggle the **Tonal Color Scale** switch at the bottom of the sidebar (off by default) to apply tonal interval weighting across all generated palettes—spacing the first and last intervals at half ($\frac{1}{2}$) the curve distance of interior intervals for finer tonal steps at shadow and highlight extremes while preserving Middle Stop snapping.
@@ -21,7 +21,7 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Link / Unlink Middle Handles:** Toggle the Bézier-handle control in the sidebar beside the Middle Stop's hex input to keep handles aligned in OKlab space, or unlink them to create an intentional sharp pivot. Linking averages the two handle directions while preserving their lengths where the color-space bounds allow.
   - **Global Background Panning:** Drag the canvas background to shift all unlocked stops and handles together along Lightness/Chroma or cylindrical Hue/Chroma. Hold `Shift` while dragging to snap movement to a single axis or cylindrical coordinate.
   - **Quick Reflections:** One-click buttons to invert Lightness around $0.5$, Chroma around $0.2$, or Hue around $0^\circ$.
-  - **Stop & Handle Locking:** Lock individual stops (Start, Middle, Stop) to freeze both the stop node and its attached Bezier control handles across dragging, background panning, and reflection actions.
+  - **Stop & Handle Locking:** Lock individual stops (Start, Middle, End Stop) to freeze both the stop node and its attached Bezier control handles across dragging, background panning, and reflection actions.
 - **Interactive 3D OKlch Space:**
   - Real-time Three.js visualization of the transition curve and generated color stop spheres inside the OKlch cylinder with orbit, zoom, and pan controls.
 - **Collapsible Palette Drawer, Multi-Palette Workflow & Interactive Ghost Curves:**
@@ -60,7 +60,7 @@ This project is a zero-build, single-file web application.
 | **Link / Unlink Middle Handles** | Click the Bézier-handle toggle beside the Middle Stop's hex input in the sidebar |
 | **Synchronize Palette Stop Counts** | Toggle the link icon after **Color Stops** in the expanded palette drawer |
 | **Fine-Tune Stop Values** | Use the $L$, $C$, $H$ sliders, synchronized numerical boxes, or Hex inputs |
-| **Lock Stop & Handles** | Click the lock icon next to Start, Middle, or Stop |
+| **Lock Stop & Handles** | Click the lock icon next to Start, Middle, or End Stop |
 | **Toggle Tonal Color Scale** | Flip the **Tonal Color Scale** switch at the bottom of the sidebar |
 | **Toggle Gamut Mapping & Overlays** | Flip the **Gamut Mapping** switch at the bottom of the sidebar |
 | **Toggle Value (Grayscale) Preview** | Flip the **Value (Grayscale) Preview** switch at the bottom of the sidebar |

@@ -394,14 +394,14 @@
                                 <circle id="lc-h-start-out" class="ctrl-point point" />
                                 <circle id="lc-h-m-in" class="ctrl-point point" />
                                 <circle id="lc-h-m-out" class="ctrl-point point" />
-                                <circle id="lc-h-stop-in" class="ctrl-point point" />
+                                <circle id="lc-h-end-in" class="ctrl-point point" />
 
                                 <circle id="lc-start" class="main-point point" />
                                 <circle id="lc-start-inner" r="3.5" class="inner-point" />
                                 <circle id="lc-m" class="main-point point" />
                                 <circle id="lc-m-inner" r="3.5" class="inner-point" />
-                                <circle id="lc-stop" class="main-point point" />
-                                <circle id="lc-stop-inner" r="3.5" class="inner-point" />
+                                <circle id="lc-end" class="main-point point" />
+                                <circle id="lc-end-inner" r="3.5" class="inner-point" />
                             </svg>
                         </div>
                         <div id="lc-caption" class="editor-caption w-full max-w-[300px] flex justify-between text-[10px] text-slate-500 mt-2 px-1">
@@ -460,14 +460,14 @@
                                 <circle id="hc-h-start-out" class="ctrl-point point" />
                                 <circle id="hc-h-m-in" class="ctrl-point point" />
                                 <circle id="hc-h-m-out" class="ctrl-point point" />
-                                <circle id="hc-h-stop-in" class="ctrl-point point" />
+                                <circle id="hc-h-end-in" class="ctrl-point point" />
 
                                 <circle id="hc-start" class="main-point point" />
                                 <circle id="hc-start-inner" r="3.5" class="inner-point" />
                                 <circle id="hc-m" class="main-point point" />
                                 <circle id="hc-m-inner" r="3.5" class="inner-point" />
-                                <circle id="hc-stop" class="main-point point" />
-                                <circle id="hc-stop-inner" r="3.5" class="inner-point" />
+                                <circle id="hc-end" class="main-point point" />
+                                <circle id="hc-end-inner" r="3.5" class="inner-point" />
                             </svg>
                         </div>
                         <div id="hc-caption" class="editor-caption w-full max-w-[300px] text-center text-[10px] text-slate-500 mt-2">
@@ -583,15 +583,15 @@
                 name: '',
                 start: { l: 0.2, c: 0.12, h: 260 },
                 mid: { l: 0.6, c: 0.35, h: 320 },
-                stop: { l: 0.95, c: 0.08, h: 50 },
+                end: { l: 0.95, c: 0.08, h: 50 },
                 handles: {
                     start_out: { l: 0.35, c: 0.2, h: 290 },
                     m_in:  { l: 0.45, c: 0.3, h: 300 },
                     m_out: { l: 0.75, c: 0.4, h: 340 },
-                    stop_in:  { l: 0.8,  c: 0.2, h: 10 }
+                    end_in:  { l: 0.8,  c: 0.2, h: 10 }
                 },
                 handlesLinked: true,
-                locked: { start: false, mid: false, stop: false },
+                locked: { start: false, mid: false, end: false },
                 steps: 5
             };
         }
@@ -601,12 +601,12 @@
                 name: typeof cfg.name === 'string' ? cfg.name : '',
                 start: { ...cfg.start },
                 mid: { ...cfg.mid },
-                stop: { ...cfg.stop },
+                end: { ...cfg.end },
                 handles: {
                     start_out: { ...cfg.handles.start_out },
                     m_in:  { ...cfg.handles.m_in },
                     m_out: { ...cfg.handles.m_out },
-                    stop_in:  { ...cfg.handles.stop_in }
+                    end_in:  { ...cfg.handles.end_in }
                 },
                 handlesLinked: cfg.handlesLinked !== false,
                 locked: { ...cfg.locked },
@@ -713,13 +713,13 @@
             paletteDrawerExpanded: false
         };
 
-        const keys = ['start', 'mid', 'stop'];
+        const keys = ['start', 'mid', 'end'];
         const MAX_C = 0.4;
 
         function isHandleLocked(handleKey, cfg = state) {
             if (handleKey === 'start_out') return Boolean(cfg.locked.start);
             if (handleKey === 'm_in' || handleKey === 'm_out') return Boolean(cfg.locked.mid);
-            if (handleKey === 'stop_in') return Boolean(cfg.locked.stop);
+            if (handleKey === 'end_in') return Boolean(cfg.locked.end);
             return false;
         }
 
@@ -1008,12 +1008,12 @@
             return oklab_to_oklch(L, a, b);
         }
 
-        // Evaluate segment 2 (Mid -> Stop) at parameter t [0, 1] using OKlab 3D Cartesian coordinates
+        // Evaluate segment 2 (Mid -> End) at parameter t [0, 1] using OKlab 3D Cartesian coordinates
         function getPointAtT2(t, cfg = state) {
             let p0 = oklch_to_oklab(cfg.mid.l, cfg.mid.c, cfg.mid.h);
             let p1 = oklch_to_oklab(cfg.handles.m_out.l, cfg.handles.m_out.c, cfg.handles.m_out.h);
-            let p2 = oklch_to_oklab(cfg.handles.stop_in.l, cfg.handles.stop_in.c, cfg.handles.stop_in.h);
-            let p3 = oklch_to_oklab(cfg.stop.l, cfg.stop.c, cfg.stop.h);
+            let p2 = oklch_to_oklab(cfg.handles.end_in.l, cfg.handles.end_in.c, cfg.handles.end_in.h);
+            let p3 = oklch_to_oklab(cfg.end.l, cfg.end.c, cfg.end.h);
 
             let L = bezier3(p0.L, p1.L, p2.L, p3.L, t);
             let a = bezier3(p0.a, p1.a, p2.a, p3.a, t);
@@ -1248,7 +1248,7 @@
                 if (entry) return entry;
                 entry = {
                     startToMid: buildCurveData(t => getPointAtT1(t, cfg)),
-                    midToStop: buildCurveData(t => getPointAtT2(t, cfg)),
+                    midToEnd: buildCurveData(t => getPointAtT2(t, cfg)),
                     palette: null
                 };
                 frameCache.set(cfg, entry);
@@ -1256,7 +1256,7 @@
             }
             return {
                 startToMid: buildCurveData(t => getPointAtT1(t, cfg)),
-                midToStop: buildCurveData(t => getPointAtT2(t, cfg)),
+                midToEnd: buildCurveData(t => getPointAtT2(t, cfg)),
                 palette: null
             };
         }
@@ -1264,16 +1264,16 @@
         // Disperse color stops along OKlch curve (even or tonal-weighted), snapping closest swatch to Middle Stop
         function generatePalette(cfg = state, frameCache = null) {
             let n = cfg.steps;
-            if (n < 3) return [cfg.start, cfg.stop];
+            if (n < 3) return [cfg.start, cfg.end];
 
             const cached = getPaletteCurves(cfg, frameCache);
             if (cached.palette) return cached.palette;
 
             let startToMid = cached.startToMid;
-            let midToStop = cached.midToStop;
+            let midToEnd = cached.midToEnd;
             let startToMidLength = startToMid.totalLen;
-            let midToStopLength = midToStop.totalLen;
-            let totalLen = startToMidLength + midToStopLength;
+            let midToEndLength = midToEnd.totalLen;
+            let totalLen = startToMidLength + midToEndLength;
 
             const u = getTargetStopFractions(n, appState.tonalScale);
 
@@ -1300,13 +1300,13 @@
                 }
             }
 
-            // Distribute Middle -> Stop
+            // Distribute Middle -> End
             const uRem = 1 - uMid;
             for (let i = midIndex + 1; i < n; i++) {
-                if (i === n - 1) palette.push(cfg.stop);
+                if (i === n - 1) palette.push(cfg.end);
                 else {
                     let frac = uRem > 0 ? ((u[i] - uMid) / uRem) : ((i - midIndex) / (n - 1 - midIndex));
-                    palette.push(getPointAtLength(midToStop, frac * midToStopLength));
+                    palette.push(getPointAtLength(midToEnd, frac * midToEndLength));
                 }
             }
             cached.palette = palette;
@@ -1332,7 +1332,7 @@
             const sections = [
                 { id: 'start', label: 'Start' },
                 { id: 'mid', label: 'Middle' },
-                { id: 'stop', label: 'Stop' }
+                { id: 'end', label: 'End Stop' }
             ];
 
             const lockSvgOpen = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z"></path></svg>`;
@@ -1641,8 +1641,8 @@
                 if (!state.locked.mid) {
                     nodes.push(state.mid, state.handles.m_in, state.handles.m_out);
                 }
-                if (!state.locked.stop) {
-                    nodes.push(state.stop, state.handles.stop_in);
+                if (!state.locked.end) {
+                    nodes.push(state.end, state.handles.end_in);
                 }
                 return nodes;
             }
@@ -1774,7 +1774,7 @@
 
                     let label = `Stop ${i + 1}`;
                     if (i === 0) label = 'Start';
-                    else if (i === palette.length - 1) label = 'Stop';
+                    else if (i === palette.length - 1) label = 'End';
                     else if (p === paletteCfg.mid) label = 'Middle';
                     swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
 
@@ -2270,7 +2270,7 @@
 
                     let roleComment = '';
                     if (i === 0) roleComment = ' /* Start */';
-                    else if (i === palette.length - 1) roleComment = ' /* Stop */';
+                    else if (i === palette.length - 1) roleComment = ' /* End */';
                     else if (p === cfg.mid) roleComment = ' /* Middle */';
 
                     if (format === 'oklch') {
@@ -2396,18 +2396,18 @@
                 name,
                 start: sanitizePoint(raw.start, def.start),
                 mid: sanitizePoint(raw.mid, def.mid),
-                stop: sanitizePoint(raw.stop, def.stop),
+                end: sanitizePoint(raw.end === undefined ? raw.stop : raw.end, def.end),
                 handles: {
                     start_out: sanitizePoint(rawHandles.start_out, def.handles.start_out),
                     m_in: sanitizePoint(rawHandles.m_in, def.handles.m_in),
                     m_out: sanitizePoint(rawHandles.m_out, def.handles.m_out),
-                    stop_in: sanitizePoint(rawHandles.stop_in, def.handles.stop_in)
+                    end_in: sanitizePoint(rawHandles.end_in === undefined ? rawHandles.stop_in : rawHandles.end_in, def.handles.end_in)
                 },
                 handlesLinked: raw.handlesLinked === undefined ? def.handlesLinked : Boolean(raw.handlesLinked),
                 locked: {
                     start: Boolean(rawLocked.start),
                     mid: Boolean(rawLocked.mid),
-                    stop: Boolean(rawLocked.stop)
+                    end: Boolean(rawLocked.end === undefined ? rawLocked.stop : rawLocked.end)
                 },
                 steps
             };
@@ -2452,7 +2452,7 @@
                             if (Number.isInteger(parsed.activeIndex)) {
                                 nextActive = parsed.activeIndex;
                             }
-                        } else if (parsed.start || parsed.mid || parsed.stop) {
+                        } else if (parsed.start || parsed.mid || parsed.end || parsed.stop) {
                             rawPalettes = [parsed];
                         }
                     }
@@ -2927,13 +2927,13 @@
                     if (idx === appState.activeIndex) return;
                     const curves = getPaletteCurves(cfg, frameCache);
                     const gStartToMid = curves.startToMid.pts;
-                    const gMidToStop = curves.midToStop.pts;
+                    const gMidToEnd = curves.midToEnd.pts;
 
                     const lcD1 = getPolyline(gStartToMid, p => mapLC_X(p.c), p => mapLC_Y(p.l));
-                    const lcD2 = getPolyline(gMidToStop, p => mapLC_X(p.c), p => mapLC_Y(p.l));
+                    const lcD2 = getPolyline(gMidToEnd, p => mapLC_X(p.c), p => mapLC_Y(p.l));
 
                     const hcD1 = getPolyline(gStartToMid, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
-                    const hcD2 = getPolyline(gMidToStop, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
+                    const hcD2 = getPolyline(gMidToEnd, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h));
 
                     let lcStopsHtml = '';
                     let hcStopsHtml = '';
@@ -2968,45 +2968,45 @@
 
             const activeCurves = getPaletteCurves(state, frameCache);
             let startToMid = activeCurves.startToMid.pts;
-            let midToStop = activeCurves.midToStop.pts;
+            let midToEnd = activeCurves.midToEnd.pts;
 
             // L-C Paths - following the OKlab evaluated points
             document.getElementById('lc-curve-1').setAttribute('d', getPolyline(startToMid, p => mapLC_X(p.c), p => mapLC_Y(p.l)));
-            document.getElementById('lc-curve-2').setAttribute('d', getPolyline(midToStop, p => mapLC_X(p.c), p => mapLC_Y(p.l)));
+            document.getElementById('lc-curve-2').setAttribute('d', getPolyline(midToEnd, p => mapLC_X(p.c), p => mapLC_Y(p.l)));
 
             // H-C Paths
             document.getElementById('hc-curve-1').setAttribute('d', getPolyline(startToMid, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h)));
-            document.getElementById('hc-curve-2').setAttribute('d', getPolyline(midToStop, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h)));
+            document.getElementById('hc-curve-2').setAttribute('d', getPolyline(midToEnd, p => mapHC_X(p.c, p.h), p => mapHC_Y(p.c, p.h)));
 
             // Handles LC
             setLine('lc-h1-line', mapLC_X(state.start.c), mapLC_Y(state.start.l), mapLC_X(state.handles.start_out.c), mapLC_Y(state.handles.start_out.l));
             setLine('lc-h2-line', mapLC_X(state.handles.m_in.c), mapLC_Y(state.handles.m_in.l), mapLC_X(state.mid.c), mapLC_Y(state.mid.l));
             setLine('lc-h3-line', mapLC_X(state.mid.c), mapLC_Y(state.mid.l), mapLC_X(state.handles.m_out.c), mapLC_Y(state.handles.m_out.l));
-            setLine('lc-h4-line', mapLC_X(state.handles.stop_in.c), mapLC_Y(state.handles.stop_in.l), mapLC_X(state.stop.c), mapLC_Y(state.stop.l));
+            setLine('lc-h4-line', mapLC_X(state.handles.end_in.c), mapLC_Y(state.handles.end_in.l), mapLC_X(state.end.c), mapLC_Y(state.end.l));
 
             // Handles HC
             setLine('hc-h1-line', mapHC_X(state.start.c, state.start.h), mapHC_Y(state.start.c, state.start.h), mapHC_X(state.handles.start_out.c, state.handles.start_out.h), mapHC_Y(state.handles.start_out.c, state.handles.start_out.h));
             setLine('hc-h2-line', mapHC_X(state.handles.m_in.c, state.handles.m_in.h), mapHC_Y(state.handles.m_in.c, state.handles.m_in.h), mapHC_X(state.mid.c, state.mid.h), mapHC_Y(state.mid.c, state.mid.h));
             setLine('hc-h3-line', mapHC_X(state.mid.c, state.mid.h), mapHC_Y(state.mid.c, state.mid.h), mapHC_X(state.handles.m_out.c, state.handles.m_out.h), mapHC_Y(state.handles.m_out.c, state.handles.m_out.h));
-            setLine('hc-h4-line', mapHC_X(state.handles.stop_in.c, state.handles.stop_in.h), mapHC_Y(state.handles.stop_in.c, state.handles.stop_in.h), mapHC_X(state.stop.c, state.stop.h), mapHC_Y(state.stop.c, state.stop.h));
+            setLine('hc-h4-line', mapHC_X(state.handles.end_in.c, state.handles.end_in.h), mapHC_Y(state.handles.end_in.c, state.handles.end_in.h), mapHC_X(state.end.c, state.end.h), mapHC_Y(state.end.c, state.end.h));
 
             // Nodes LC
             setPt('lc-start', mapLC_X(state.start.c), mapLC_Y(state.start.l));
             setPt('lc-m', mapLC_X(state.mid.c), mapLC_Y(state.mid.l));
-            setPt('lc-stop', mapLC_X(state.stop.c), mapLC_Y(state.stop.l));
+            setPt('lc-end', mapLC_X(state.end.c), mapLC_Y(state.end.l));
             setPt('lc-h-start-out', mapLC_X(state.handles.start_out.c), mapLC_Y(state.handles.start_out.l));
             setPt('lc-h-m-in', mapLC_X(state.handles.m_in.c), mapLC_Y(state.handles.m_in.l));
             setPt('lc-h-m-out', mapLC_X(state.handles.m_out.c), mapLC_Y(state.handles.m_out.l));
-            setPt('lc-h-stop-in', mapLC_X(state.handles.stop_in.c), mapLC_Y(state.handles.stop_in.l));
+            setPt('lc-h-end-in', mapLC_X(state.handles.end_in.c), mapLC_Y(state.handles.end_in.l));
 
             // Nodes HC
             setPt('hc-start', mapHC_X(state.start.c, state.start.h), mapHC_Y(state.start.c, state.start.h));
             setPt('hc-m', mapHC_X(state.mid.c, state.mid.h), mapHC_Y(state.mid.c, state.mid.h));
-            setPt('hc-stop', mapHC_X(state.stop.c, state.stop.h), mapHC_Y(state.stop.c, state.stop.h));
+            setPt('hc-end', mapHC_X(state.end.c, state.end.h), mapHC_Y(state.end.c, state.end.h));
             setPt('hc-h-start-out', mapHC_X(state.handles.start_out.c, state.handles.start_out.h), mapHC_Y(state.handles.start_out.c, state.handles.start_out.h));
             setPt('hc-h-m-in', mapHC_X(state.handles.m_in.c, state.handles.m_in.h), mapHC_Y(state.handles.m_in.c, state.handles.m_in.h));
             setPt('hc-h-m-out', mapHC_X(state.handles.m_out.c, state.handles.m_out.h), mapHC_Y(state.handles.m_out.c, state.handles.m_out.h));
-            setPt('hc-h-stop-in', mapHC_X(state.handles.stop_in.c, state.handles.stop_in.h), mapHC_Y(state.handles.stop_in.c, state.handles.stop_in.h));
+            setPt('hc-h-end-in', mapHC_X(state.handles.end_in.c, state.handles.end_in.h), mapHC_Y(state.handles.end_in.c, state.handles.end_in.h));
 
             // Reflect lock state visually on stop points and their handles
             document.getElementById('lc-start').classList.toggle('is-locked', state.locked.start);
@@ -3021,13 +3021,13 @@
             document.getElementById('lc-h-m-out').classList.toggle('is-locked', state.locked.mid);
             document.getElementById('hc-h-m-out').classList.toggle('is-locked', state.locked.mid);
 
-            document.getElementById('lc-stop').classList.toggle('is-locked', state.locked.stop);
-            document.getElementById('hc-stop').classList.toggle('is-locked', state.locked.stop);
-            document.getElementById('lc-h-stop-in').classList.toggle('is-locked', state.locked.stop);
-            document.getElementById('hc-h-stop-in').classList.toggle('is-locked', state.locked.stop);
+            document.getElementById('lc-end').classList.toggle('is-locked', state.locked.end);
+            document.getElementById('hc-end').classList.toggle('is-locked', state.locked.end);
+            document.getElementById('lc-h-end-in').classList.toggle('is-locked', state.locked.end);
+            document.getElementById('hc-h-end-in').classList.toggle('is-locked', state.locked.end);
 
             // Inner Nodes Colors
-            ['start', 'mid', 'stop'].forEach(k => {
+            ['start', 'mid', 'end'].forEach(k => {
                 let pt = state[k];
                 let hex = getPreviewHex(pt.l, pt.c, pt.h);
                 document.getElementById(`lc-${k === 'mid' ? 'm' : k}-inner`).style.color = hex;
@@ -3076,20 +3076,20 @@
             // Register points
             register('lc-start', 'LC', 'point', 'start');
             register('lc-m', 'LC', 'point', 'mid');
-            register('lc-stop', 'LC', 'point', 'stop');
+            register('lc-end', 'LC', 'point', 'end');
             register('hc-start', 'HC', 'point', 'start');
             register('hc-m', 'HC', 'point', 'mid');
-            register('hc-stop', 'HC', 'point', 'stop');
+            register('hc-end', 'HC', 'point', 'end');
 
             // Register handles
             register('lc-h-start-out', 'LC', 'handle', 'start_out');
             register('lc-h-m-in',  'LC', 'handle', 'm_in');
             register('lc-h-m-out', 'LC', 'handle', 'm_out');
-            register('lc-h-stop-in',  'LC', 'handle', 'stop_in');
+            register('lc-h-end-in',  'LC', 'handle', 'end_in');
             register('hc-h-start-out', 'HC', 'handle', 'start_out');
             register('hc-h-m-in',  'HC', 'handle', 'm_in');
             register('hc-h-m-out', 'HC', 'handle', 'm_out');
-            register('hc-h-stop-in',  'HC', 'handle', 'stop_in');
+            register('hc-h-end-in',  'HC', 'handle', 'end_in');
 
             function getPointerCoords(e, svg) {
                 const pt = svg.createSVGPoint();
@@ -3176,7 +3176,7 @@
                         }
                     });
 
-                    ['start_out', 'm_in', 'm_out', 'stop_in'].forEach(hk => {
+                    ['start_out', 'm_in', 'm_out', 'end_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
                             const handle = state.handles[hk];
                             const startHandle = bgStartState.handles[hk];
@@ -3224,7 +3224,7 @@
                         }
                     });
 
-                    ['start_out', 'm_in', 'm_out', 'stop_in'].forEach(hk => {
+                    ['start_out', 'm_in', 'm_out', 'end_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
                             const handle = state.handles[hk];
                             const c = bgStartState.handles[hk].c + dC;
@@ -3452,7 +3452,7 @@
 
                 let label = '';
                 if (i === 0) label = 'Start';
-                else if (i === palette.length - 1) label = 'Stop';
+                else if (i === palette.length - 1) label = 'End';
                 else if (p === cfg.mid) label = 'Middle';
                 else label = `Stop ${i + 1}`;
 
@@ -3911,14 +3911,14 @@
 
                     const curves = getPaletteCurves(cfg, frameCache);
                     const gStartToMid = curves.startToMid.pts;
-                    const gMidToStop = curves.midToStop.pts;
-                    const gTotal = gStartToMid.length + gMidToStop.length;
+                    const gMidToEnd = curves.midToEnd.pts;
+                    const gTotal = gStartToMid.length + gMidToEnd.length;
 
                     const gPos = new Float32Array(gTotal * 3);
                     const gCol = new Float32Array(gTotal * 3);
                     let offset = 0;
                     for (let seg = 0; seg < 2; seg++) {
-                        const segPts = seg === 0 ? gStartToMid : gMidToStop;
+                        const segPts = seg === 0 ? gStartToMid : gMidToEnd;
                         for (let i = 0; i < segPts.length; i++) {
                             const p = segPts[i];
                             const r = (p.c / MAX_C) * 4;
@@ -3972,8 +3972,8 @@
             // Update active curve in-place using pre-allocated BufferAttributes
             const activeCurves = getPaletteCurves(state, frameCache);
             const startToMid = activeCurves.startToMid.pts;
-            const midToStop = activeCurves.midToStop.pts;
-            const vertCount = startToMid.length + midToStop.length;
+            const midToEnd = activeCurves.midToEnd.pts;
+            const vertCount = startToMid.length + midToEnd.length;
 
             let posAttr = curveObject.geometry.getAttribute('position');
             let colAttr = curveObject.geometry.getAttribute('color');
@@ -3988,7 +3988,7 @@
             const colArr = colAttr.array;
             let offset = 0;
             for (let seg = 0; seg < 2; seg++) {
-                const segPts = seg === 0 ? startToMid : midToStop;
+                const segPts = seg === 0 ? startToMid : midToEnd;
                 for (let i = 0; i < segPts.length; i++) {
                     const p = segPts[i];
                     const r = (p.c / MAX_C) * 4;
@@ -4087,7 +4087,7 @@
             renderLCBackground(isDragging); // dynamically updates the LC background if the mid hue, gamut mapping, or value check changed
             renderHCBackground(isDragging); // dynamically updates the HC background if mid lightness, gamut mapping, or value check changed
             const title = document.getElementById('app-title');
-            const titleStops = [state.start, state.mid, state.stop]
+            const titleStops = [state.start, state.mid, state.end]
                 .map(stop => getPreviewHex(stop.l, stop.c, stop.h));
             title.style.backgroundImage = `linear-gradient(to right, ${titleStops.join(', ')})`;
             const generatedPalette = generatePalette(state, frameCache);
