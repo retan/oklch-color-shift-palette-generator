@@ -499,7 +499,7 @@
         </main>
     </div>
 
-    <!-- Bottom Area: Minimized Active Swatch Strip by Default, Expandable Drawer -->
+    <!-- Bottom Area: Minimized Palette Strip by Default, Expandable Drawer -->
     <footer id="palette-footer" class="sticky bottom-0 lg:relative shrink-0 z-30 bg-slate-900 border-t border-slate-700/90 px-3 py-2 sm:px-5 flex flex-col">
         <!-- Expand / Collapse Chevron Tab Above Top-Right Edge -->
         <button
@@ -516,9 +516,10 @@
             </svg>
         </button>
 
-        <!-- Minimized View: Low strip of active palette color swatches only -->
-        <div id="minimized-palette-strip" class="flex items-center gap-1.5 overflow-x-auto py-0.5">
-            <!-- Active palette swatches injected here when minimized -->
+        <!-- Minimized View: Active palette on mobile; all palettes on desktop -->
+        <div id="minimized-palette-strip" class="flex items-center min-w-0 overflow-hidden py-0.5">
+            <div id="minimized-mobile-palette" class="flex lg:hidden items-center gap-1.5 w-full min-w-0 overflow-x-auto"></div>
+            <div id="minimized-desktop-palettes" class="hidden lg:flex items-center gap-1.5 w-full min-w-0 overflow-hidden"></div>
         </div>
 
         <!-- Expanded View: Full palette rows, placeholder row, and export/import actions -->
@@ -1753,9 +1754,10 @@
         }
 
         function buildMinimizedSwatchStrip(activePalette, cfg) {
-            const minStripEl = document.getElementById('minimized-palette-strip');
-            if (!minStripEl) return;
-            const frag = document.createDocumentFragment();
+            const mobileStripEl = document.getElementById('minimized-mobile-palette');
+            const desktopStripEl = document.getElementById('minimized-desktop-palettes');
+            if (!mobileStripEl || !desktopStripEl) return;
+            const mobileFrag = document.createDocumentFragment();
 
             const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
             if (trimmedName || appState.palettes.length > 1) {
@@ -1764,38 +1766,84 @@
                 nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
                 nameTag.textContent = label;
                 nameTag.title = `Active palette: ${label}`;
-                frag.appendChild(nameTag);
+                mobileFrag.appendChild(nameTag);
             }
 
-            activePalette.forEach((p, i) => {
-                const hex = oklch_to_hex(p.l, p.c, p.h);
-                const previewHex = getPreviewHex(p.l, p.c, p.h);
-                const swatch = document.createElement('div');
-                swatch.className = 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
-                swatch.style.backgroundColor = previewHex;
+            const appendSwatches = (container, palette, paletteCfg, compact = false) => {
+                palette.forEach((p, i) => {
+                    const hex = oklch_to_hex(p.l, p.c, p.h);
+                    const previewHex = getPreviewHex(p.l, p.c, p.h);
+                    const swatch = document.createElement('div');
+                    swatch.className = compact
+                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden'
+                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
+                    swatch.style.backgroundColor = previewHex;
 
-                let label = `Stop ${i + 1}`;
-                if (i === 0) label = 'Start';
-                else if (i === activePalette.length - 1) label = 'End';
-                else if (p === cfg.mid) label = 'Middle';
-                swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
+                    let label = `Stop ${i + 1}`;
+                    if (i === 0) label = 'Start';
+                    else if (i === palette.length - 1) label = 'End';
+                    else if (p === paletteCfg.mid) label = 'Middle';
+                    swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
 
-                swatch.addEventListener('click', () => {
-                    copyHexToClipboard(hex);
-                    const existing = swatch.querySelector('.min-copied-dot');
-                    if (existing) existing.remove();
-                    const dot = document.createElement('span');
-                    dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
-                    dot.textContent = '✓';
-                    swatch.appendChild(dot);
-                    setTimeout(() => dot.remove(), 800);
+                    swatch.addEventListener('click', (event) => {
+                        if (compact) event.stopPropagation();
+                        copyHexToClipboard(hex);
+                        const existing = swatch.querySelector('.min-copied-dot');
+                        if (existing) existing.remove();
+                        const dot = document.createElement('span');
+                        dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
+                        dot.textContent = '✓';
+                        swatch.appendChild(dot);
+                        setTimeout(() => dot.remove(), 800);
+                    });
+
+                    container.appendChild(swatch);
                 });
+            };
 
-                frag.appendChild(swatch);
+            appendSwatches(mobileFrag, activePalette, cfg);
+            mobileStripEl.replaceChildren(mobileFrag);
+
+            const desktopFrag = document.createDocumentFragment();
+            appState.palettes.forEach((paletteCfg, rowIndex) => {
+                const palette = generatePalette(paletteCfg);
+                const label = getPaletteDisplayName(paletteCfg, rowIndex);
+                const paletteGroup = document.createElement('div');
+                paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
+                    rowIndex === appState.activeIndex
+                        ? 'bg-blue-500/10 border-blue-400/40'
+                        : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
+                }`;
+                paletteGroup.title = `Select ${label}`;
+                paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
+
+                const nameTag = document.createElement('span');
+                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1';
+                nameTag.textContent = label;
+                nameTag.title = label;
+                paletteGroup.appendChild(nameTag);
+
+                const swatches = document.createElement('div');
+                swatches.className = 'flex items-center gap-0.5 flex-1 min-w-0';
+                appendSwatches(swatches, palette, paletteCfg, true);
+                paletteGroup.appendChild(swatches);
+                desktopFrag.appendChild(paletteGroup);
             });
 
-            minStripEl.innerHTML = '';
-            minStripEl.appendChild(frag);
+            const addButton = document.createElement('button');
+            addButton.type = 'button';
+            addButton.title = 'Add palette';
+            addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
+            addButton.innerHTML = `
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Add palette</span>
+            `;
+            addButton.addEventListener('click', addPaletteRow);
+            desktopFrag.appendChild(addButton);
+
+            desktopStripEl.replaceChildren(desktopFrag);
         }
 
         // Multi-palette row selection, addition, deletion, and drag reordering
