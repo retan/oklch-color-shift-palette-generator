@@ -36,6 +36,7 @@
         .ghost-hit-curve { stroke: transparent; fill: none; stroke-width: 14; stroke-linecap: round; }
         .editor-canvas-svg { cursor: grab; }
         .editor-canvas-svg.is-panning { cursor: grabbing; }
+        #app-title { filter: contrast(0.5) brightness(1.5) saturate(2); }
 
         /* Palette row drag reordering indicators */
         .palette-row-dragging {
@@ -296,7 +297,7 @@
             <div class="p-4 border-b border-slate-800">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">OKlch Color Shift Palette Generator</h1>
+                        <h1 id="app-title" class="text-xl font-bold bg-clip-text text-transparent">OKlch Color Shift Palette Generator</h1>
                         <p class="text-xs text-slate-400 mt-1">Visual palette multi-section editing</p>
                     </div>
                     <div class="flex flex-col items-stretch gap-1.5 shrink-0 pt-0.5">
@@ -4084,6 +4085,10 @@
             updateSVGs(activeOnly, frameCache);
             renderLCBackground(isDragging); // dynamically updates the LC background if the mid hue, gamut mapping, or value check changed
             renderHCBackground(isDragging); // dynamically updates the HC background if mid lightness, gamut mapping, or value check changed
+            const title = document.getElementById('app-title');
+            const titleStops = [state.dark, state.mid, state.light]
+                .map(stop => getPreviewHex(stop.l, stop.c, stop.h));
+            title.style.backgroundImage = `linear-gradient(to right, ${titleStops.join(', ')})`;
             const generatedPalette = generatePalette(state, frameCache);
             buildMinimizedSwatchStrip(generatedPalette, state);
             if (uiState.paletteDrawerExpanded) {
