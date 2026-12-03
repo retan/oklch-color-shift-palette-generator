@@ -592,7 +592,7 @@
                 },
                 handlesLinked: true,
                 locked: { dark: false, mid: false, light: false },
-                steps: 9
+                steps: 5
             };
         }
 
@@ -1851,10 +1851,11 @@
 
         function addPaletteRow() {
             recordImmediateUndo();
-            const activeCfg = appState.palettes[appState.activeIndex];
-            const cloned = clonePaletteConfig(activeCfg);
-            cloned.name = '';
-            appState.palettes.push(cloned);
+            const newPalette = createDefaultPaletteConfig();
+            if (appState.syncPaletteSteps) {
+                newPalette.steps = appState.palettes[appState.activeIndex].steps;
+            }
+            appState.palettes.push(newPalette);
             appState.activeIndex = appState.palettes.length - 1;
             state = appState.palettes[appState.activeIndex];
             updateAll();
