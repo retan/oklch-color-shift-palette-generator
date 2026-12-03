@@ -749,32 +749,16 @@
             }
             tangent = { L: tangent.L / tangentLength, a: tangent.a / tangentLength, b: tangent.b / tangentLength };
 
-            function fitHandle(direction, requestedLength) {
-                const pointAt = distance => oklab_to_oklch(
-                    mid.L + direction.L * distance,
-                    mid.a + direction.a * distance,
-                    mid.b + direction.b * distance
-                );
-                const isInRange = point => point.l >= 0 && point.l <= 1 && point.c <= MAX_C;
-                let low = 0;
-                let high = requestedLength;
-
-                if (!isInRange(pointAt(high))) {
-                    for (let i = 0; i < 24; i++) {
-                        const distance = (low + high) / 2;
-                        if (isInRange(pointAt(distance))) low = distance;
-                        else high = distance;
-                    }
-                    return pointAt(low);
-                }
-                return pointAt(high);
-            }
-
-            const incomingAligned = fitHandle(
-                { L: -tangent.L, a: -tangent.a, b: -tangent.b },
-                incomingLength
+            const incomingAligned = oklab_to_oklch(
+                mid.L - tangent.L * incomingLength,
+                mid.a - tangent.a * incomingLength,
+                mid.b - tangent.b * incomingLength
             );
-            const outgoingAligned = fitHandle(tangent, outgoingLength);
+            const outgoingAligned = oklab_to_oklch(
+                mid.L + tangent.L * outgoingLength,
+                mid.a + tangent.a * outgoingLength,
+                mid.b + tangent.b * outgoingLength
+            );
             [incomingAligned, outgoingAligned].forEach((point, index) => {
                 const handle = cfg.handles[index === 0 ? 'm_in' : 'm_out'];
                 handle.l = point.l;
@@ -783,8 +767,16 @@
             });
         }
 
+        function clampMiddleHandles(cfg = state) {
+            ['m_in', 'm_out'].forEach(key => {
+                const handle = cfg.handles[key];
+                handle.l = Math.max(0, Math.min(1, handle.l));
+                handle.c = Math.max(0, Math.min(MAX_C, handle.c));
+            });
+        }
+
         // Drag & Pan interaction state
-        let dragging = null;        // { type: 'point' | 'handle', key: string }
+        let dragging = null;        // { type: 'point' | 'handle', key: string, startState?: object }
         let dragSpace = null;       // 'LC' | 'HC'
         let dragChanged = false;
         let bgDragging = false;
@@ -3066,7 +3058,13 @@
                     if (el.setPointerCapture) {
                         try { el.setPointerCapture(e.pointerId); } catch (_) {}
                     }
-                    dragging = { type: targetType, key: targetKey };
+                    dragging = {
+                        type: targetType,
+                        key: targetKey,
+                        startState: targetType === 'point' && targetKey === 'mid'
+                            ? clonePaletteConfig(state)
+                            : null
+                    };
                     dragSpace = space;
                     dragChanged = false;
                     beginPendingUndo();
@@ -3178,8 +3176,17 @@
 
                     ['d_out', 'm_in', 'm_out', 'l_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
-                            state.handles[hk].l = Math.max(0, Math.min(1, bgStartState.handles[hk].l + dL));
-                            state.handles[hk].c = Math.max(0, Math.min(MAX_C, bgStartState.handles[hk].c + dC));
+                            const handle = state.handles[hk];
+                            const startHandle = bgStartState.handles[hk];
+                            const l = startHandle.l + dL;
+                            const c = startHandle.c + dC;
+                            if (state.handlesLinked && !bgStartState.locked.mid && (hk === 'm_in' || hk === 'm_out')) {
+                                handle.l = l;
+                                handle.c = c;
+                            } else {
+                                handle.l = Math.max(0, Math.min(1, l));
+                                handle.c = Math.max(0, Math.min(MAX_C, c));
+                            }
                         }
                     });
                 } else {
@@ -3217,10 +3224,21 @@
 
                     ['d_out', 'm_in', 'm_out', 'l_in'].forEach(hk => {
                         if (!isHandleLocked(hk, bgStartState)) {
-                            state.handles[hk].c = Math.max(0, Math.min(MAX_C, bgStartState.handles[hk].c + dC));
-                            state.handles[hk].h = ((bgStartState.handles[hk].h + dH) % 360 + 360) % 360;
+                            const handle = state.handles[hk];
+                            const c = bgStartState.handles[hk].c + dC;
+                            if (state.handlesLinked && !bgStartState.locked.mid && (hk === 'm_in' || hk === 'm_out')) {
+                                handle.c = c;
+                            } else {
+                                handle.c = Math.max(0, Math.min(MAX_C, c));
+                            }
+                            handle.h = ((bgStartState.handles[hk].h + dH) % 360 + 360) % 360;
                         }
                     });
+                }
+
+                if (state.handlesLinked && !bgStartState.locked.mid) {
+                    alignMiddleHandles(state);
+                    clampMiddleHandles(state);
                 }
 
                 scheduleInteractiveUpdate({ activeOnly: true, isDragging: true, deferSave: true });
@@ -3272,18 +3290,32 @@
                 // If moving Mid, cleanly shift its handles using OKlab Cartesian space
                 if (old_m_lab) {
                     let new_m_lab = oklch_to_oklab(state.mid.l, state.mid.c, state.mid.h);
-                    let dL = new_m_lab.L - old_m_lab.L;
-                    let da = new_m_lab.a - old_m_lab.a;
-                    let db = new_m_lab.b - old_m_lab.b;
+                    const startMidLab = state.handlesLinked && dragging.startState
+                        ? oklch_to_oklab(
+                            dragging.startState.mid.l,
+                            dragging.startState.mid.c,
+                            dragging.startState.mid.h
+                        )
+                        : old_m_lab;
+                    let dL = new_m_lab.L - startMidLab.L;
+                    let da = new_m_lab.a - startMidLab.a;
+                    let db = new_m_lab.b - startMidLab.b;
 
                     ['m_in', 'm_out'].forEach(hk => {
                         let hndl = state.handles[hk];
-                        let labH = oklch_to_oklab(hndl.l, hndl.c, hndl.h);
+                        const sourceHandle = state.handlesLinked && dragging.startState
+                            ? dragging.startState.handles[hk]
+                            : hndl;
+                        let labH = oklch_to_oklab(sourceHandle.l, sourceHandle.c, sourceHandle.h);
                         let newLch = oklab_to_oklch(labH.L + dL, labH.a + da, labH.b + db);
-                        hndl.l = Math.max(0, Math.min(1, newLch.l));
-                        hndl.c = Math.max(0, Math.min(MAX_C, newLch.c));
+                        hndl.l = newLch.l;
+                        hndl.c = newLch.c;
                         hndl.h = newLch.h;
                     });
+                    if (state.handlesLinked) {
+                        alignMiddleHandles(state);
+                    }
+                    clampMiddleHandles(state);
                 }
 
                 // When linked, keep the middle handles collinear in OKlab space while preserving their different lengths.
