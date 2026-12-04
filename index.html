@@ -492,24 +492,43 @@
             AppState.synchronizePaletteSteps(appState);
         }
 
+        let lastPersistenceError = null;
+
+        function reportPersistenceError(message) {
+            if (lastPersistenceError !== message) {
+                showToast(message);
+                lastPersistenceError = message;
+            }
+        }
+
         function saveSessionState() {
             try {
                 const data = AppState.createSessionData(appState);
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
-            } catch (_) {
-                // Ignore storage quota or restricted browser storage errors
+                lastPersistenceError = null;
+            } catch {
+                reportPersistenceError('Unable to save this session. Browser storage may be full or unavailable.');
             }
         }
 
         function loadSessionState() {
+            let raw;
             try {
-                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-                if (!raw) return;
+                raw = localStorage.getItem(SESSION_STORAGE_KEY);
+            } catch {
+                reportPersistenceError('Unable to read the saved session. Browser storage may be unavailable.');
+                return;
+            }
+            if (!raw) return;
+            try {
+                if (raw.length > AppState.MAX_CONFIGURATION_BYTES) {
+                    throw new Error('Saved session exceeds the supported size limit.');
+                }
                 const parsed = JSON.parse(raw);
-                if (!AppState.restoreSessionState(appState, parsed)) return;
+                AppState.restoreSessionState(appState, parsed);
                 state = appState.palettes[appState.activeIndex];
-            } catch (_) {
-                // Ignore corrupted session storage data
+            } catch (error) {
+                reportPersistenceError(`Saved session could not be restored; defaults are active. ${error.message}`);
             }
         }
 
@@ -739,7 +758,10 @@
 
             try {
                 localStorage.removeItem(SESSION_STORAGE_KEY);
-            } catch (_) {}
+                lastPersistenceError = null;
+            } catch {
+                reportPersistenceError('Unable to clear the saved session. Reset is active for this tab only.');
+            }
 
             lastRenderedPaletteCount = -1;
             lastRenderedActiveIndex = -1;
@@ -1302,6 +1324,10 @@
         }
 
         function addPaletteRow() {
+            if (appState.palettes.length >= AppState.MAX_PALETTES) {
+                showToast(`You can have up to ${AppState.MAX_PALETTES} palettes.`);
+                return;
+            }
             recordImmediateUndo();
             const newPalette = createDefaultPaletteConfig();
             if (appState.syncPaletteSteps) {
@@ -1686,11 +1712,23 @@
 
         function importConfigurationJson(file) {
             if (!file) return;
+            if (file.size > AppState.MAX_CONFIGURATION_BYTES) {
+                showToast(`Import file exceeds the ${Math.floor(AppState.MAX_CONFIGURATION_BYTES / 1024)} KB limit.`);
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (event) => {
                 try {
-                    const parsed = JSON.parse(event.target.result);
+                    if (typeof reader.result !== 'string') {
+                        throw new Error('The selected file could not be read as text.');
+                    }
+                    const parsed = JSON.parse(reader.result);
                     const imported = AppState.parseConfiguration(parsed);
+                    const paletteCount = imported.palettes.length;
+                    const paletteLabel = paletteCount === 1 ? 'palette' : 'palettes';
+                    if (!window.confirm(`Import ${paletteCount} ${paletteLabel} and replace the current palette setup?`)) {
+                        return;
+                    }
                     recordImmediateUndo();
                     appState.palettes = imported.palettes;
                     appState.activeIndex = imported.activeIndex;
@@ -1702,9 +1740,12 @@
                     synchronizePaletteStepsToActive();
                     updateAll();
                 } catch (err) {
-                    showToast(`Failed to import JSON configuration: ${err.message}`);
+                    const message = err && typeof err.message === 'string' ? err.message : 'Unknown error.';
+                    showToast(`Failed to import JSON configuration: ${message}`);
                 }
             };
+            reader.onerror = () => showToast('Failed to read the selected JSON configuration file.');
+            reader.onabort = () => showToast('Reading the JSON configuration file was cancelled.');
             reader.readAsText(file);
         }
 

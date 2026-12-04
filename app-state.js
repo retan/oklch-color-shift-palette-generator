@@ -2,6 +2,13 @@
     const DEFAULT_PALETTE_NAME = 'OKlch Color Shift';
     const MAX_C = global.ColorMath.MAX_C;
     const MAX_UNDO_HISTORY = 50;
+    const SESSION_SCHEMA_VERSION = 2;
+    const MAX_PALETTES = 32;
+    const MAX_CONFIGURATION_BYTES = 1024 * 1024;
+    const SESSION_FIELDS = [
+        'version', 'activeIndex', 'paletteName', 'tonalScale',
+        'huePreservingGamut', 'syncPaletteSteps', 'palettes'
+    ];
 
     function createDefaultPaletteConfig() {
         return {
@@ -47,6 +54,138 @@
     function getPaletteDisplayName(cfg, index) {
         const trimmed = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
         return trimmed || `Palette #${index + 1}`;
+    }
+
+    function assertObject(value, label) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            throw new Error(`${label} must be an object.`);
+        }
+    }
+
+    function assertAllowedKeys(value, allowedKeys, label) {
+        for (const key of Object.keys(value)) {
+            if (!allowedKeys.includes(key)) {
+                throw new Error(`${label} contains an unsupported field: ${key}.`);
+            }
+        }
+    }
+
+    function validatePoint(point, label) {
+        if (point === undefined) return;
+        assertObject(point, label);
+        assertAllowedKeys(point, ['l', 'c', 'h'], label);
+        for (const key of ['l', 'c', 'h']) {
+            if (point[key] !== undefined &&
+                (typeof point[key] !== 'number' || !Number.isFinite(point[key]))) {
+                throw new Error(`${label}.${key} must be a finite number.`);
+            }
+        }
+    }
+
+    function validatePaletteConfig(raw, index) {
+        const label = `Palette ${index + 1}`;
+        assertObject(raw, label);
+        assertAllowedKeys(raw, [
+            'name', 'start', 'mid', 'end', 'stop', 'handles',
+            'handlesLinked', 'locked', 'steps', 'paletteName',
+            'tonalScale', 'huePreservingGamut', 'syncPaletteSteps'
+        ], label);
+        if (![raw.start, raw.mid, raw.end, raw.stop].some(point => point !== undefined)) {
+            throw new Error(`${label} has no color stops.`);
+        }
+        if (raw.name !== undefined && typeof raw.name !== 'string') {
+            throw new Error(`${label} name must be text.`);
+        }
+        for (const key of ['start', 'mid', 'end', 'stop']) {
+            validatePoint(raw[key], `${label}.${key}`);
+        }
+        if (raw.handles !== undefined) {
+            assertObject(raw.handles, `${label}.handles`);
+            assertAllowedKeys(raw.handles, ['start_out', 'm_in', 'm_out', 'end_in', 'stop_in'], `${label}.handles`);
+            for (const key of ['start_out', 'm_in', 'm_out', 'end_in', 'stop_in']) {
+                validatePoint(raw.handles[key], `${label}.handles.${key}`);
+            }
+        }
+        if (raw.locked !== undefined) {
+            assertObject(raw.locked, `${label}.locked`);
+            assertAllowedKeys(raw.locked, ['start', 'mid', 'end', 'stop'], `${label}.locked`);
+            for (const key of ['start', 'mid', 'end', 'stop']) {
+                if (raw.locked[key] !== undefined && typeof raw.locked[key] !== 'boolean') {
+                    throw new Error(`${label}.locked.${key} must be a boolean.`);
+                }
+            }
+        }
+        if (raw.handlesLinked !== undefined && typeof raw.handlesLinked !== 'boolean') {
+            throw new Error(`${label}.handlesLinked must be a boolean.`);
+        }
+        if (raw.steps !== undefined) {
+            const validSteps = typeof raw.steps === 'number'
+                ? Number.isInteger(raw.steps)
+                : typeof raw.steps === 'string' && /^[+-]?\d+$/.test(raw.steps.trim());
+            if (!validSteps) {
+                throw new Error(`${label}.steps must be an integer.`);
+            }
+        }
+        if (raw.paletteName !== undefined && typeof raw.paletteName !== 'string') {
+            throw new Error(`${label}.paletteName must be text.`);
+        }
+        for (const key of ['tonalScale', 'huePreservingGamut', 'syncPaletteSteps']) {
+            if (raw[key] !== undefined && typeof raw[key] !== 'boolean') {
+                throw new Error(`${label}.${key} must be a boolean.`);
+            }
+        }
+    }
+
+    function normalizePalettes(rawPalettes) {
+        if (!Array.isArray(rawPalettes) || rawPalettes.length === 0) {
+            throw new Error('No valid palette configurations found in JSON.');
+        }
+        if (rawPalettes.length > MAX_PALETTES) {
+            throw new Error(`A maximum of ${MAX_PALETTES} palettes can be imported.`);
+        }
+        return rawPalettes.map((palette, index) => {
+            validatePaletteConfig(palette, index);
+            return sanitizePaletteConfig(palette);
+        });
+    }
+
+    function migrateSessionData(parsed) {
+        assertObject(parsed, 'Session data');
+        const version = parsed.version === undefined ? 0 : parsed.version;
+        if (!Number.isInteger(version) || version < 0 || version > SESSION_SCHEMA_VERSION) {
+            throw new Error(`Unsupported session schema version: ${String(version)}.`);
+        }
+        if (version === SESSION_SCHEMA_VERSION) return parsed;
+
+        const { valueCheck, ...legacyFields } = parsed;
+        return { ...legacyFields, version: SESSION_SCHEMA_VERSION };
+    }
+
+    function parseSessionData(parsed) {
+        const migrated = migrateSessionData(parsed);
+        assertAllowedKeys(migrated, SESSION_FIELDS, 'Session data');
+        if (!Array.isArray(migrated.palettes)) {
+            throw new Error('Session data must contain a palette list.');
+        }
+        if (migrated.activeIndex !== undefined && !Number.isInteger(migrated.activeIndex)) {
+            throw new Error('Session activeIndex must be an integer.');
+        }
+        if (migrated.paletteName !== undefined && typeof migrated.paletteName !== 'string') {
+            throw new Error('Session paletteName must be text.');
+        }
+        for (const key of ['tonalScale', 'huePreservingGamut', 'syncPaletteSteps']) {
+            if (migrated[key] !== undefined && typeof migrated[key] !== 'boolean') {
+                throw new Error(`Session ${key} must be a boolean.`);
+            }
+        }
+        return {
+            palettes: normalizePalettes(migrated.palettes),
+            activeIndex: migrated.activeIndex === undefined ? 0 : migrated.activeIndex,
+            paletteName: getPaletteName(migrated.paletteName),
+            tonalScale: Boolean(migrated.tonalScale),
+            huePreservingGamut: Boolean(migrated.huePreservingGamut),
+            syncPaletteSteps: Boolean(migrated.syncPaletteSteps)
+        };
     }
 
     function sanitizePoint(pt, fallback) {
@@ -98,7 +237,7 @@
 
     function createSessionData(appState) {
         return {
-            version: 1,
+            version: SESSION_SCHEMA_VERSION,
             activeIndex: appState.activeIndex,
             paletteName: getPaletteName(appState.paletteName),
             tonalScale: appState.tonalScale,
@@ -109,16 +248,13 @@
     }
 
     function restoreSessionState(appState, parsed) {
-        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.palettes) || parsed.palettes.length === 0) {
-            return false;
-        }
-        appState.palettes = parsed.palettes.map(sanitizePaletteConfig);
-        const nextActive = Number.isInteger(parsed.activeIndex) ? parsed.activeIndex : 0;
-        appState.activeIndex = Math.max(0, Math.min(nextActive, appState.palettes.length - 1));
-        appState.paletteName = getPaletteName(parsed.paletteName);
-        appState.tonalScale = Boolean(parsed.tonalScale);
-        appState.huePreservingGamut = Boolean(parsed.huePreservingGamut);
-        appState.syncPaletteSteps = typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false;
+        const restored = parseSessionData(parsed);
+        appState.palettes = restored.palettes;
+        appState.activeIndex = Math.max(0, Math.min(restored.activeIndex, appState.palettes.length - 1));
+        appState.paletteName = restored.paletteName;
+        appState.tonalScale = restored.tonalScale;
+        appState.huePreservingGamut = restored.huePreservingGamut;
+        appState.syncPaletteSteps = restored.syncPaletteSteps;
         synchronizePaletteSteps(appState);
         return true;
     }
@@ -179,29 +315,37 @@
     }
 
     function parseConfiguration(parsed) {
-        let rawPalettes = null;
+        let data;
         let activeIndex = 0;
         if (Array.isArray(parsed)) {
-            rawPalettes = parsed;
+            data = { palettes: normalizePalettes(parsed) };
         } else if (parsed && typeof parsed === 'object') {
-            if (Array.isArray(parsed.palettes)) {
-                rawPalettes = parsed.palettes;
-                if (Number.isInteger(parsed.activeIndex)) activeIndex = parsed.activeIndex;
+            if (parsed.version !== undefined || Array.isArray(parsed.palettes)) {
+                data = parseSessionData(parsed);
             } else if (parsed.start || parsed.mid || parsed.end || parsed.stop) {
-                rawPalettes = [parsed];
+                data = { palettes: normalizePalettes([parsed]) };
             }
         }
-        if (!rawPalettes || rawPalettes.length === 0) {
+        if (!data) {
             throw new Error('No valid palette configurations found in JSON.');
         }
-        const palettes = rawPalettes.map(sanitizePaletteConfig);
+        const palettes = data.palettes || normalizePalettes(data);
+        if (data.activeIndex !== undefined) activeIndex = data.activeIndex;
         return {
             palettes,
             activeIndex: Math.max(0, Math.min(activeIndex, palettes.length - 1)),
-            paletteName: getPaletteName(!Array.isArray(parsed) && parsed && parsed.paletteName),
-            tonalScale: parsed && typeof parsed.tonalScale === 'boolean' ? parsed.tonalScale : null,
-            huePreservingGamut: parsed && typeof parsed.huePreservingGamut === 'boolean' ? parsed.huePreservingGamut : null,
-            syncPaletteSteps: parsed && typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false
+            paletteName: data.paletteName === undefined
+                ? getPaletteName(!Array.isArray(parsed) && parsed && parsed.paletteName)
+                : data.paletteName,
+            tonalScale: data.tonalScale === undefined
+                ? (parsed && typeof parsed.tonalScale === 'boolean' ? parsed.tonalScale : null)
+                : data.tonalScale,
+            huePreservingGamut: data.huePreservingGamut === undefined
+                ? (parsed && typeof parsed.huePreservingGamut === 'boolean' ? parsed.huePreservingGamut : null)
+                : data.huePreservingGamut,
+            syncPaletteSteps: data.syncPaletteSteps === undefined
+                ? (parsed && typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false)
+                : data.syncPaletteSteps
         };
     }
 
@@ -221,6 +365,10 @@
         takeUndoSnapshot,
         takeRedoSnapshot,
         reorderPalettes,
-        parseConfiguration
+        parseConfiguration,
+        migrateSessionData,
+        MAX_PALETTES,
+        MAX_CONFIGURATION_BYTES,
+        SESSION_SCHEMA_VERSION
     };
 })(globalThis);

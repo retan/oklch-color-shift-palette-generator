@@ -30,13 +30,13 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Click-to-Copy Swatches:** Click any output color swatch—in either the minimized strip or the expanded palette rows—to copy its uppercase hex code to the clipboard.
   - **Interactive Ghost Curves & Stop Markers:** Non-selected palettes remain visible at $25\%$ opacity (both curves and stop markers) across both 2D editors and the 3D cylinder view so you can compare and harmonize ramps—hovering highlights an inactive curve in the 2D editors, and clicking any inactive curve or stop marker in either 2D editor or the 3D space switches directly to that palette row.
 - **Session Auto-Save, Undo / Redo, Config JSON, Adobe, CSS & Infinite Painter Export:**
-  - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, the shared **Palette Name**, stop counts and their synchronization setting, locks, middle-handle link states, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
+  - **Session Auto-Save (`localStorage`) & Reset:** Automatically saves all palette rows, active selection, the shared **Palette Name**, stop counts and their synchronization setting, locks, middle-handle link states, and sidebar switches (**Tonal Color Scale**, **Gamut Mapping**) to `localStorage` on every edit so refreshing the tab or closing the PWA never loses unsaved work. **Value (Grayscale) Preview** is temporary UI state and is not saved. Click **Reset** below the Undo/Redo buttons in the sidebar header (with a confirmation dialog) to clear saved session data and restore the default palette.
   - Multi-step **Undo** (`Ctrl+Z` / `Cmd+Z`) and **Redo** (`Ctrl+Y` / `Cmd+Shift+Z`) up to $50$ steps.
   - **Shared Palette Name:** Set once in the sidebar above the stop controls. It defaults to **OKlch Color Shift** and is used by all named exports; clearing the field restores that default. Downloaded files use a filename-safe version of the name, with spaces and unsafe filename characters converted to hyphens. The name is saved in the session and Config JSON.
   - **Export Adobe Swatch Exchange (`.ase`):** Export all palette rows into one `.ase` file named from the shared Palette Name. Each group is named `<Palette Name> - <palette row name>` and its swatches `<Palette Name> - <palette row name> - <zero-padded number>`. Choose **Normal**, **Global**, or **Spot** swatches. The live preview shows compact grouped swatches with names and colors in tooltips.
   - **Export PNG Swatch Cards (`.png`):** Download all palette rows as unlabeled, transparent PNG reference cards with 24 × 24 pixel color squares for sampling in painting apps. The filename uses the shared Palette Name.
   - **Export CSS Custom Properties (`.css`):** Opens a live preview dialog to export all palette rows as `:root` CSS variables in `oklch()`, `hex`, or `Both` formats. The shared Palette Name becomes the variable prefix, converted to lowercase with spaces and invalid CSS characters replaced by hyphens; palette and swatch name segments are separated by `--`. Exports respect active **Gamut Mapping** and include one-click **Copy CSS** and **Download `.css`**.
-  - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration, including the shared Palette Name (all rows, stops, Bezier handles and link states, lock states, stop counts and synchronization setting, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime.
+  - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration, including the shared Palette Name (all rows, stops, Bezier handles and link states, lock states, stop counts and synchronization setting, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime. Workspaces support up to 32 palettes; imports are schema-validated, limited to 1 MiB, and confirmed before replacing the current workspace.
   - **Export Infinite Painter (`.clrs`):** Directly export all palette rows together; the shared Palette Name is written to the `.clrs` file's `name` property and used as its filename.
 - **Progressive Web App (PWA) Support:**
   - Includes a web app manifest (`manifest.webmanifest`), custom icons, and a Service Worker (`sw.js`) for offline caching, allowing you to install the generator from supported desktop and mobile browsers as a standalone offline-capable app.
@@ -56,7 +56,7 @@ This project is a zero-build web application with a modular static-file structur
 - `index.html` contains the application markup and UI behavior.
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
 - `gamut-overlays.js` contains the LC/HC gamut checks and canvas pixel compositing used by both 2D editor backgrounds.
-- `app-state.js` contains palette validation, persistence, snapshots, undo/redo history, and reorder/synchronization helpers.
+- `app-state.js` contains palette validation, versioned session migration, import limits, snapshots, undo/redo history, and reorder/synchronization helpers.
 - `export-formats.js` builds the ASE, CSS, PNG-card dimensions, and Infinite Painter export payloads.
 - `styles.css` contains the reusable application styles.
 - `sw.js` caches the HTML entry point and its local modules for offline startup.
@@ -71,7 +71,7 @@ Run the dependency-free correctness suite with Node.js 18 or later:
 npm test
 ```
 
-The suite includes LC/HC gamut-boundary transitions, custom-lightness HC checks, and grayscale-preview overlay pixels.
+The suite includes LC/HC gamut-boundary transitions, custom-lightness HC checks, grayscale-preview overlay pixels, and session migration/import validation. Grayscale preview remains transient and is excluded from session data and undo snapshots.
 
 ## Controls & Shortcuts
 

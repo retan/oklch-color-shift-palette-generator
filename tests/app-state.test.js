@@ -39,10 +39,15 @@ test('session restore round-trips state and applies synchronized stop counts', (
     source.activeIndex = 1;
     source.paletteName = ' Studio ';
     source.syncPaletteSteps = true;
+    source.valueCheck = true;
     source.palettes[0].steps = 4;
     source.palettes[1].steps = 9;
-    const serialized = JSON.stringify(stateTools.createSessionData(source));
+    const sessionData = stateTools.createSessionData(source);
+    assert.equal(sessionData.version, stateTools.SESSION_SCHEMA_VERSION);
+    assert.equal(Object.hasOwn(sessionData, 'valueCheck'), false);
+    const serialized = JSON.stringify(sessionData);
     const target = createAppState();
+    target.valueCheck = false;
 
     assert.equal(stateTools.restoreSessionState(target, JSON.parse(serialized)), true);
     assert.equal(target.activeIndex, 1);
@@ -50,8 +55,27 @@ test('session restore round-trips state and applies synchronized stop counts', (
     assert.equal(target.tonalScale, true);
     assert.equal(target.syncPaletteSteps, true);
     assert.deepEqual(target.palettes.map(palette => palette.steps), [9, 9]);
+    assert.equal(target.valueCheck, false);
     assert.notEqual(target.palettes[0], source.palettes[0]);
-    assert.equal(stateTools.restoreSessionState(target, { palettes: [] }), false);
+    assert.throws(() => stateTools.restoreSessionState(target, { palettes: [] }), /No valid palette configurations/i);
+    assert.equal(target.palettes.length, 2);
+});
+
+test('session restore migrates version 1 and rejects unsupported versions without partial mutation', () => {
+    const target = createAppState();
+    target.valueCheck = true;
+    const legacy = {
+        ...stateTools.createSessionData(createAppState()),
+        version: 1,
+        valueCheck: false
+    };
+
+    assert.equal(stateTools.restoreSessionState(target, legacy), true);
+    assert.equal(target.valueCheck, true);
+    assert.equal(stateTools.migrateSessionData(legacy).version, stateTools.SESSION_SCHEMA_VERSION);
+    const originalPalettes = target.palettes;
+    assert.throws(() => stateTools.restoreSessionState(target, { ...legacy, version: 99 }), /unsupported session schema/i);
+    assert.equal(target.palettes, originalPalettes);
 });
 
 test('snapshot restore and undo/redo history preserve independent palette state', () => {
@@ -119,4 +143,31 @@ test('configuration JSON sanitizes imported palettes and rejects empty payloads'
     assert.equal(imported.palettes[0].name, 'Ocean');
     assert.equal(imported.palettes.length, 2);
     assert.throws(() => stateTools.parseConfiguration({}), /No valid palette configurations/);
+});
+
+test('configuration import bounds palette counts and rejects invalid nested data', () => {
+    const palette = stateTools.createDefaultPaletteConfig();
+    assert.equal(stateTools.parseConfiguration([palette]).palettes.length, 1);
+    const boundedPalette = stateTools.parseConfiguration([{
+        name: 'A'.repeat(60),
+        start: { l: 2, c: 1, h: -721 }
+    }]).palettes[0];
+    assert.equal(boundedPalette.name.length, 48);
+    assert.deepEqual(boundedPalette.start, { l: 1, c: globalThis.ColorMath.MAX_C, h: 359 });
+    assert.throws(
+        () => stateTools.parseConfiguration(Array.from({ length: stateTools.MAX_PALETTES + 1 }, () => palette)),
+        /maximum of 32 palettes/
+    );
+    assert.throws(
+        () => stateTools.parseConfiguration({ version: 2, palettes: [{ start: { l: '0.5' } }] }),
+        /finite number/
+    );
+    assert.throws(
+        () => stateTools.parseConfiguration([{ start: { l: 0.5, unexpected: true } }]),
+        /unsupported field/
+    );
+    assert.throws(
+        () => stateTools.parseConfiguration([{ start: { l: 0.5 }, steps: true }]),
+        /steps must be an integer/
+    );
 });
