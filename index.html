@@ -17,6 +17,7 @@
     <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
     <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="color-math.js"></script>
+    <script src="gamut-overlays.js"></script>
     <script src="app-state.js"></script>
     <script src="export-formats.js"></script>
     <link rel="stylesheet" href="styles.css">
@@ -1905,11 +1906,7 @@
                     coords[pIdx * 2 + 1] = cb;
 
                     const rawLin = oklab_to_linear_srgb(0.5, ca, cb);
-                    const inBase = (
-                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                        rawLin.b >= -eps && rawLin.b <= 1 + eps
-                    );
+                    const inBase = GamutOverlays.isInSrgbGamut(rawLin, eps);
                     withinBase[pIdx] = inBase ? 1 : 0;
 
                     let lin = rawLin;
@@ -1921,9 +1918,9 @@
 
                     const dispLin = uiState.valueCheck ? oklab_to_linear_srgb(0.5, 0, 0) : lin;
                     const cIdx = pIdx * 3;
-                    rgb[cIdx] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.r))))) * 255;
-                    rgb[cIdx + 1] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.g))))) * 255;
-                    rgb[cIdx + 2] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.b))))) * 255;
+                    rgb[cIdx] = GamutOverlays.toSrgbByte(dispLin.r);
+                    rgb[cIdx + 1] = GamutOverlays.toSrgbByte(dispLin.g);
+                    rgb[cIdx + 2] = GamutOverlays.toSrgbByte(dispLin.b);
                 }
             }
 
@@ -1968,8 +1965,6 @@
             const coords = base.coords;
             const withinBase = base.withinBase;
             const eps = 1e-6;
-            const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
-            const checkCustomL = appState.huePreservingGamut && gamutL !== 0.5;
             const totalPixels = size * size;
 
             for (let pIdx = 0; pIdx < totalPixels; pIdx++) {
@@ -1980,37 +1975,17 @@
                     continue;
                 }
 
-                let inGamut = true;
-                if (appState.huePreservingGamut) {
-                    if (checkCustomL) {
-                        const ca = coords[pIdx * 2];
-                        const cb = coords[pIdx * 2 + 1];
-                        const gamutLin = oklab_to_linear_srgb(gamutL, ca, cb);
-                        inGamut = (
-                            gamutLin.r >= -eps && gamutLin.r <= 1 + eps &&
-                            gamutLin.g >= -eps && gamutLin.g <= 1 + eps &&
-                            gamutLin.b >= -eps && gamutLin.b <= 1 + eps
-                        );
-                    } else {
-                        inGamut = bState === 1;
-                    }
-                }
+                const ca = coords[pIdx * 2];
+                const cb = coords[pIdx * 2 + 1];
+                const inGamut = GamutOverlays.isHCPointInGamut(
+                    appState.huePreservingGamut, gamutL, ca, cb, bState, eps
+                );
 
                 const cIdx = pIdx * 3;
                 const sr = baseRgb[cIdx];
                 const sg = baseRgb[cIdx + 1];
                 const sb = baseRgb[cIdx + 2];
-                if (inGamut) {
-                    data[idx] = sr;
-                    data[idx + 1] = sg;
-                    data[idx + 2] = sb;
-                    data[idx + 3] = 70; // Transparent to keep grids visible
-                } else {
-                    data[idx] = sr * outOfGamutScale;
-                    data[idx + 1] = sg * outOfGamutScale;
-                    data[idx + 2] = sb * outOfGamutScale;
-                    data[idx + 3] = 163; // 50% black overlay over base color
-                }
+                GamutOverlays.writeOverlayPixel(data, idx, sr, sg, sb, inGamut);
             }
             hcCtx.putImageData(hcImg, 0, 0);
         }
@@ -2055,8 +2030,6 @@
             const cosH = Math.cos(hRad);
             const sinH = Math.sin(hRad);
             const eps = 1e-6;
-            const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
-
             for (let y = 0; y < size; y++) {
                 const l = 1 - (y / size);
                 let rowMaxC = MAX_C;
@@ -2083,40 +2056,14 @@
                 for (let x = 0; x < size; x++) {
                     const c = (x / size) * MAX_C;
                     const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-                    const withinSrgb = (
-                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                        rawLin.b >= -eps && rawLin.b <= 1 + eps
-                    );
+                    const withinSrgb = GamutOverlays.isInSrgbGamut(rawLin, eps);
                     const inGamut = !appState.huePreservingGamut || withinSrgb;
 
-                    let sr, sg, sb;
-                    if (uiState.valueCheck) {
-                        sr = graySr;
-                        sg = graySg;
-                        sb = graySb;
-                    } else if (inGamut) {
-                        sr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.r))))) * 255;
-                        sg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.g))))) * 255;
-                        sb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.b))))) * 255;
-                    } else {
-                        sr = edgeSr;
-                        sg = edgeSg;
-                        sb = edgeSb;
-                    }
-
                     const idx = (y * size + x) * 4;
-                    if (inGamut) {
-                        data[idx] = sr;
-                        data[idx + 1] = sg;
-                        data[idx + 2] = sb;
-                        data[idx + 3] = 70; // Transparent to keep grids visible
-                    } else {
-                        data[idx] = sr * outOfGamutScale;
-                        data[idx + 1] = sg * outOfGamutScale;
-                        data[idx + 2] = sb * outOfGamutScale;
-                        data[idx + 3] = 163; // 50% black overlay over base color
-                    }
+                    GamutOverlays.writeLCPixel(
+                        data, idx, rawLin, inGamut, uiState.valueCheck,
+                        graySr, graySg, graySb, edgeSr, edgeSg, edgeSb
+                    );
                 }
             }
             lcCtx.putImageData(lcImg, 0, 0);

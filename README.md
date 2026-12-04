@@ -55,6 +55,7 @@ This project is a zero-build web application with a modular static-file structur
 
 - `index.html` contains the application markup and UI behavior.
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
+- `gamut-overlays.js` contains the LC/HC gamut checks and canvas pixel compositing used by both 2D editor backgrounds.
 - `app-state.js` contains palette validation, persistence, snapshots, undo/redo history, and reorder/synchronization helpers.
 - `export-formats.js` builds the ASE, CSS, PNG-card dimensions, and Infinite Painter export payloads.
 - `styles.css` contains the reusable application styles.
@@ -69,6 +70,8 @@ Run the dependency-free correctness suite with Node.js 18 or later:
 ```sh
 npm test
 ```
+
+The suite includes LC/HC gamut-boundary transitions, custom-lightness HC checks, and grayscale-preview overlay pixels.
 
 ## Controls & Shortcuts
 
