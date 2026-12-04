@@ -1,0 +1,136 @@
+        /* Custom styles for SVG UI */
+        .point { cursor: grab; transition: r 0.1s; }
+        .point:active { cursor: grabbing; }
+        .point:hover { r: 8; stroke-width: 3; }
+        .point.is-locked { cursor: not-allowed; opacity: 0.6; }
+        .point.is-locked:active { cursor: not-allowed; }
+        .handle-line { stroke: #64748b; stroke-width: 1.5; stroke-dasharray: 4; }
+        .curve-1 { stroke: #ffffff; fill: none; stroke-width: 3.5; stroke-linecap: round; }
+        .curve-2 { stroke: #ffffff; fill: none; stroke-width: 3.5; stroke-linecap: round; }
+        .ctrl-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 6; }
+        .main-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 7; }
+        .inner-point { fill: currentColor; pointer-events: none; }
+        .ghost-main-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 7; }
+        .ghost-inner-point { r: 3.5; }
+        .ghost-palette { cursor: pointer; opacity: 0.25; transition: opacity 0.15s ease; }
+        .ghost-palette:hover { opacity: 0.6; }
+        .ghost-hit-curve { stroke: transparent; fill: none; stroke-width: 14; stroke-linecap: round; }
+        .editor-canvas-svg { cursor: grab; touch-action: none; }
+        .editor-canvas-svg.is-panning { cursor: grabbing; }
+        #app-title { filter: contrast(0.5) brightness(1.5) saturate(2); }
+        :focus-visible {
+            outline: 2px solid #60a5fa !important;
+            outline-offset: 3px !important;
+        }
+
+        /* Palette row drag reordering indicators */
+        .palette-row-dragging {
+            opacity: 0.55;
+            transform: scale(0.995);
+        }
+        .palette-drop-above {
+            box-shadow: 0 -2px 0 0 #60a5fa;
+        }
+        .palette-drop-below {
+            box-shadow: 0 2px 0 0 #60a5fa;
+        }
+
+        /* Color Input Swatch Styling Fix */
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-right: 1px solid #334155;
+            border-radius: 0;
+        }
+        input[type="color"]::-moz-color-swatch {
+            border: none;
+            border-right: 1px solid #334155;
+            border-radius: 0;
+        }
+
+        /* Full-viewport expanded visual editor mode */
+        .editor-card.is-expanded {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background-color: #020617;
+            border-radius: 0;
+            border: none;
+            padding: 1rem;
+            justify-content: space-between;
+            overflow-y: auto;
+        }
+        @media (min-width: 640px) {
+            .editor-card.is-expanded {
+                padding: 1.5rem;
+            }
+        }
+        .editor-card.is-expanded .editor-header {
+            max-width: 56rem;
+            margin-bottom: 0.5rem;
+        }
+        .editor-card.is-expanded .editor-stage {
+            width: min(calc(100vw - 2rem), calc(100dvh - 10.5rem));
+            height: min(calc(100vw - 2rem), calc(100dvh - 10.5rem));
+            max-width: none;
+            flex-shrink: 0;
+        }
+        .editor-card.is-expanded .editor-caption,
+        .editor-card.is-expanded .editor-actions {
+            max-width: 28rem;
+        }
+        /* Finer nodes & strokes in expanded mode for high-precision control */
+        .editor-card.is-expanded .ctrl-point { r: 3.5; stroke-width: 1.2; }
+        .editor-card.is-expanded .main-point { r: 4.5; stroke-width: 1.2; }
+        .editor-card.is-expanded .inner-point { r: 2.2; }
+        .editor-card.is-expanded .ghost-main-point { r: 4.5; stroke-width: 1.2; }
+        .editor-card.is-expanded .ghost-inner-point { r: 2.2; }
+        .editor-card.is-expanded .point:hover { r: 5.5; stroke-width: 1.6; }
+        .editor-card.is-expanded .curve-1,
+        .editor-card.is-expanded .curve-2 { stroke-width: 2; }
+        .editor-card.is-expanded .handle-line { stroke-width: 1; stroke-dasharray: 2.5; }
+
+        /* Hide scrollbars but keep functionality */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Custom Slider Style */
+        input[type=range].color-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 12px;
+            border-radius: 6px;
+            background: #334155;
+            outline: none;
+        }
+        input[type=range].color-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #0f172a;
+            cursor: pointer;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+        }
+        input[type=range].color-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #0f172a;
+            cursor: pointer;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+        }
