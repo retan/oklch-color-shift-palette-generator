@@ -59,6 +59,7 @@ test('ASE export writes a valid header, group boundaries, RGB swatches, and swat
     assert.equal(new TextDecoder().decode(bytes.subarray(0, 4)), 'ASEF');
     assert.equal(view.getUint16(4, false), 1);
     assert.equal(view.getUint16(6, false), 0);
+    assert.deepEqual(exportsApi.ASE_FILE_VERSION, { major: 1, minor: 0 });
     assert.equal(view.getUint32(8, false), 5);
     assert.deepEqual(chunks.map(chunk => chunk.type), [0xC001, 1, 1, 1, 0xC002]);
     assert.equal(decodeAseString(chunks[0].payload).value, 'Sample - Cool Blue');
@@ -68,9 +69,19 @@ test('ASE export writes a valid header, group boundaries, RGB swatches, and swat
     assert.equal(new TextDecoder().decode(swatch.subarray(nextOffset, nextOffset + 4)), 'RGB ');
     assert.equal(new DataView(swatch.buffer, swatch.byteOffset, swatch.byteLength).getUint16(swatch.length - 2, false), 1);
     assert.throws(() => exportsApi.buildAseExportBytes({
-        paletteName: 'Sample', palettes: [], generatePalette, colorToHex,
+        paletteName: 'Sample', palettes: [createPalette()], generatePalette, colorToHex,
         getDisplayName: stateTools.getPaletteDisplayName, swatchType: 'invalid'
     }), /Unsupported ASE swatch type/);
+    assert.throws(() => exportsApi.buildAseExportBytes({
+        paletteName: 'Sample', palettes: [createPalette()], generatePalette, colorToHex,
+        getDisplayName: stateTools.getPaletteDisplayName, swatchType: 'global',
+        version: { major: 2, minor: 0 }
+    }), /Unsupported ASE file version/);
+    assert.throws(() => exportsApi.buildAseExportBytes({
+        paletteName: 'Sample', palettes: [createPalette()], generatePalette,
+        colorToHex: () => 'not-hex', getDisplayName: stateTools.getPaletteDisplayName,
+        swatchType: 'global'
+    }), /#RRGGBB/);
 });
 
 test('ASE strings preserve Unicode and reject oversized names', () => {
@@ -87,8 +98,13 @@ test('Infinite Painter payload contains a name and signed ARGB values for every 
         colorToHex: () => '#112233'
     });
     assert.equal(payload.name, 'Painter');
+    assert.deepEqual(Object.keys(JSON.parse(JSON.stringify(payload))), ['name', 'colors']);
     assert.equal(payload.colors.length, 3);
     assert.equal(payload.colors[0] >>> 0, 0xFF112233);
+    assert.throws(() => exportsApi.createInfinitePainterPayload({
+        paletteName: 'Painter', palettes: [createPalette()], generatePalette,
+        colorToHex: () => '#123'
+    }), /#RRGGBB/);
 });
 
 test('CSS export sanitizes names, disambiguates duplicates, and emits both formats', () => {
@@ -121,6 +137,30 @@ test('CSS OKLCH formatter normalizes hue and applies gamut mapping only when ena
     const mapper = (l, c, h) => ({ l: 0.5, c: 0.1, h });
     assert.equal(exportsApi.formatCssOklch(point, false, mapper), 'oklch(1 0.3 0)');
     assert.equal(exportsApi.formatCssOklch(point, true, mapper), 'oklch(0.5 0.1 0)');
+    assert.throws(() => exportsApi.formatCssOklch({ ...point, h: NaN }, false), /finite number/);
+});
+
+test('CSS export accepts only declared formats and validates generated values', () => {
+    const options = {
+        paletteName: 'Palette',
+        palettes: [createPalette()],
+        generatePalette,
+        colorToHex,
+        formatOklch: point => `oklch(${point.l})`,
+        getDisplayName: stateTools.getPaletteDisplayName
+    };
+    for (const format of ['oklch', 'hex', 'both']) {
+        const output = exportsApi.buildCssVariablesOutput({ ...options, format });
+        assert.equal(output.totalVars, format === 'both' ? 6 : 3);
+    }
+    assert.throws(
+        () => exportsApi.buildCssVariablesOutput({ ...options, format: 'unexpected' }),
+        /Unsupported CSS export format/
+    );
+    assert.throws(
+        () => exportsApi.buildCssVariablesOutput({ ...options, format: 'hex', colorToHex: () => 'red' }),
+        /#RRGGBB/
+    );
 });
 
 test('PNG swatch card dimensions match the palette row and stop counts', () => {
@@ -132,4 +172,29 @@ test('PNG swatch card dimensions match the palette row and stop counts', () => {
         verticalGap: 8,
         padding: 8
     });
+    assert.throws(() => exportsApi.getSwatchCardDimensions([]), /non-empty rows/);
+});
+
+test('PNG draw plan uses valid PNG color values and row/stop coordinates', () => {
+    const rows = [
+        [{ l: 0.2, c: 0.1, h: 10 }, { l: 0.5, c: 0.2, h: 20 }],
+        [{ l: 0.8, c: 0.3, h: 30 }]
+    ];
+    const plan = exportsApi.createSwatchCardDrawPlan(rows, (l, c, h) =>
+        h === 10 ? '#112233' : '#445566'
+    );
+    assert.equal(exportsApi.EXPORT_MIME_TYPES.png, 'image/png');
+    assert.equal(plan.width, 68);
+    assert.equal(plan.height, 72);
+    assert.deepEqual(plan.swatches.map(({ hex, x, y, width, height }) =>
+        ({ hex, x, y, width, height })
+    ), [
+        { hex: '#112233', x: 8, y: 8, width: 24, height: 24 },
+        { hex: '#445566', x: 36, y: 8, width: 24, height: 24 },
+        { hex: '#445566', x: 8, y: 40, width: 24, height: 24 }
+    ]);
+    assert.throws(
+        () => exportsApi.createSwatchCardDrawPlan(rows, () => 'transparent'),
+        /#RRGGBB/
+    );
 });

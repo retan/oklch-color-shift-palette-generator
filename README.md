@@ -38,6 +38,7 @@ An interactive, browser-based color palette studio specifically designed to crea
   - **Export CSS Custom Properties (`.css`):** Opens a live preview dialog to export all palette rows as `:root` CSS variables in `oklch()`, `hex`, or `Both` formats. The shared Palette Name becomes the variable prefix, converted to lowercase with spaces and invalid CSS characters replaced by hyphens; palette and swatch name segments are separated by `--`. Exports respect active **Gamut Mapping** and include one-click **Copy CSS** and **Download `.css`**.
   - **Export Config JSON & Import Config JSON:** Save your complete multi-palette workspace configuration, including the shared Palette Name (all rows, stops, Bezier handles and link states, lock states, stop counts and synchronization setting, Tonal Color Scale, Gamut Mapping, and active selection) to a `.json` file and reload it anytime. Workspaces support up to 32 palettes; imports are schema-validated, limited to 1 MiB, and confirmed before replacing the current workspace.
   - **Export Infinite Painter (`.clrs`):** Directly export all palette rows together; the shared Palette Name is written to the `.clrs` file's `name` property and used as its filename.
+  - **Export format contracts:** ASE files are emitted as version 1.0; CSS accepts only `oklch`, `hex`, or `both`; PNG downloads use `image/png`; and configuration JSON uses session schema version 2. Infinite Painter `.clrs` files retain the compatible JSON shape with `name` and signed ARGB `colors` fields.
 - **Progressive Web App (PWA) Support:**
   - Includes a web app manifest (`manifest.webmanifest`), custom icons, and a Service Worker (`sw.js`) for offline caching, allowing you to install the generator from supported desktop and mobile browsers as a standalone offline-capable app.
 - **Responsive Cross-Device Layout:**
@@ -58,7 +59,7 @@ This project is a zero-build web application with a modular static-file structur
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
 - `gamut-overlays.js` contains the LC/HC gamut checks and canvas pixel compositing used by both 2D editor backgrounds.
 - `app-state.js` contains palette validation, versioned session migration, import limits, snapshots, undo/redo history, and reorder/synchronization helpers.
-- `export-formats.js` builds the ASE, CSS, PNG-card dimensions, and Infinite Painter export payloads.
+- `export-formats.js` validates and builds ASE, CSS, PNG-card draw plans, and Infinite Painter export payloads.
 - `styles.css` contains the reusable application styles.
 - `sw.js` caches the HTML entry point and its local modules for offline startup.
 

@@ -138,11 +138,17 @@ test('configuration JSON sanitizes imported palettes and rejects empty payloads'
     const source = createAppState();
     source.palettes[0].name = 'Ocean';
     const exported = stateTools.createSessionData(source);
-    const imported = stateTools.parseConfiguration(JSON.parse(JSON.stringify(exported)));
+    const serialized = JSON.stringify(exported);
+    assert.equal(JSON.parse(serialized).version, stateTools.SESSION_SCHEMA_VERSION);
+    const imported = stateTools.parseConfiguration(JSON.parse(serialized));
     assert.equal(imported.paletteName, 'My palette');
     assert.equal(imported.palettes[0].name, 'Ocean');
     assert.equal(imported.palettes.length, 2);
     assert.throws(() => stateTools.parseConfiguration({}), /No valid palette configurations/);
+    assert.throws(
+        () => stateTools.parseConfiguration({ ...exported, version: stateTools.SESSION_SCHEMA_VERSION + 1 }),
+        /unsupported session schema version/i
+    );
 });
 
 test('configuration import bounds palette counts and rejects invalid nested data', () => {

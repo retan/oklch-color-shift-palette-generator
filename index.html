@@ -1599,7 +1599,7 @@
 
             // Use application/octet-stream so Android Download Manager preserves the .clrs extension instead of appending .json
             const bytes = new TextEncoder().encode(payload);
-            const blob = new Blob([bytes], { type: 'application/octet-stream' });
+            const blob = new Blob([bytes], { type: PaletteExports.EXPORT_MIME_TYPES.infinitePainter });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1685,7 +1685,7 @@
         function downloadAseExport() {
             const typeSelect = document.getElementById('ase-swatch-type-select');
             const bytes = buildAseExportBytes(typeSelect.value);
-            const blob = new Blob([bytes], { type: 'application/octet-stream' });
+            const blob = new Blob([bytes], { type: PaletteExports.EXPORT_MIME_TYPES.ase });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -1700,11 +1700,10 @@
 
         function buildPaletteSwatchCardsCanvas() {
             const paletteRows = appState.palettes.map(cfg => generatePalette(cfg));
-            const { width, height, swatchSize, horizontalGap, verticalGap, padding } =
-                PaletteExports.getSwatchCardDimensions(paletteRows);
+            const drawPlan = PaletteExports.createSwatchCardDrawPlan(paletteRows, oklch_to_hex);
             const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
+            canvas.width = drawPlan.width;
+            canvas.height = drawPlan.height;
 
             const context = canvas.getContext('2d');
             if (!context) {
@@ -1712,16 +1711,9 @@
                 return null;
             }
 
-            paletteRows.forEach((palette, rowIndex) => {
-                palette.forEach((color, swatchIndex) => {
-                    context.fillStyle = oklch_to_hex(color.l, color.c, color.h);
-                    context.fillRect(
-                        padding + swatchIndex * (swatchSize + horizontalGap),
-                        padding + rowIndex * (swatchSize + verticalGap),
-                        swatchSize,
-                        swatchSize
-                    );
-                });
+            drawPlan.swatches.forEach(swatch => {
+                context.fillStyle = swatch.hex;
+                context.fillRect(swatch.x, swatch.y, swatch.width, swatch.height);
             });
             return canvas;
         }
@@ -1743,7 +1735,7 @@
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
                 showToast('PNG swatch card download started.', 'success');
-            }, 'image/png');
+            }, PaletteExports.EXPORT_MIME_TYPES.png);
         }
 
         // CSS Custom Properties (oklch() and hex) Export Helpers & Dialog
@@ -1821,7 +1813,7 @@
         function downloadCssExportFile() {
             const { cssText, prefix } = buildCssVariablesOutput(cssExportFormat);
             const suffix = cssExportFormat === 'both' ? 'variables' : cssExportFormat;
-            const blob = new Blob([cssText], { type: 'text/css;charset=utf-8' });
+            const blob = new Blob([cssText], { type: PaletteExports.EXPORT_MIME_TYPES.css });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1837,7 +1829,7 @@
         function exportConfigurationJson() {
             const data = AppState.createSessionData(appState);
             const payload = JSON.stringify(data, null, 2);
-            const blob = new Blob([payload], { type: 'application/json' });
+            const blob = new Blob([payload], { type: PaletteExports.EXPORT_MIME_TYPES.configuration });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
