@@ -28,7 +28,8 @@
     <div id="palette-drawer-backdrop" class="fixed inset-0 z-20 hidden bg-slate-950/60 backdrop-blur-[1px]"></div>
 
     <!-- Status Toast Banner (replaces blocking alerts) -->
-    <div id="status-toast" class="fixed top-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-red-500/60 text-slate-100 text-xs shadow-xl"></div>
+    <div id="status-toast" role="status" aria-live="polite" aria-atomic="true" class="fixed top-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-red-500/60 text-slate-100 text-xs shadow-xl"></div>
+    <div id="interaction-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <!-- PWA Update Available Banner -->
     <div id="sw-update-banner" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-blue-500/60 text-slate-100 text-xs shadow-2xl">
@@ -40,7 +41,7 @@
     </div>
 
     <!-- Reset Confirmation Warning Dialog -->
-    <div id="reset-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="reset-confirm-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="reset-confirm-modal-title" aria-describedby="reset-confirm-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
             <div class="flex items-start gap-3">
                 <div class="p-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 shrink-0 mt-0.5">
@@ -50,7 +51,7 @@
                 </div>
                 <div>
                     <h3 id="reset-confirm-modal-title" class="text-base font-bold text-slate-100">Reset All Palettes?</h3>
-                    <p class="text-xs text-slate-400 mt-1">This will reset all palettes, stops, handles, and settings to their defaults. This action cannot be undone.</p>
+                    <p id="reset-confirm-modal-description" class="text-xs text-slate-400 mt-1">This will reset all palettes, stops, handles, and settings to their defaults. This action cannot be undone.</p>
                 </div>
             </div>
             <div class="flex items-center justify-end gap-2.5 pt-1">
@@ -65,12 +66,12 @@
     </div>
 
     <!-- CSS Custom Properties Export Dialog -->
-    <div id="css-export-modal" role="dialog" aria-modal="true" aria-labelledby="css-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="css-export-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="css-export-modal-title" aria-describedby="css-export-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 id="css-export-modal-title" class="text-base font-bold text-slate-100">Export CSS Custom Properties</h3>
-                    <p class="text-xs text-slate-400 mt-1">Copy or download all palettes as CSS variables in <code class="text-slate-300">oklch()</code> or <code class="text-slate-300">hex</code> format.</p>
+                    <p id="css-export-modal-description" class="text-xs text-slate-400 mt-1">Copy or download all palettes as CSS variables in <code class="text-slate-300">oklch()</code> or <code class="text-slate-300">hex</code> format.</p>
                 </div>
                 <button type="button" id="css-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,17 +82,17 @@
 
             <div class="space-y-1.5">
                 <label class="block text-xs font-semibold text-slate-300">Color Format</label>
-                <div class="grid grid-cols-3 gap-1 p-1 bg-slate-950 border border-slate-700 rounded-lg">
-                    <button type="button" data-css-format="oklch" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">oklch()</button>
-                    <button type="button" data-css-format="hex" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">hex</button>
-                    <button type="button" data-css-format="both" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">Both</button>
+                <div role="group" aria-label="Color format" class="grid grid-cols-3 gap-1 p-1 bg-slate-950 border border-slate-700 rounded-lg">
+                    <button type="button" data-css-format="oklch" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">oklch()</button>
+                    <button type="button" data-css-format="hex" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">hex</button>
+                    <button type="button" data-css-format="both" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">Both</button>
                 </div>
             </div>
 
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
                     <label for="css-export-preview" class="block text-xs font-semibold text-slate-300">Generated CSS Preview</label>
-                    <span id="css-export-count" class="text-[11px] font-mono text-slate-400"></span>
+                    <span id="css-export-count" role="status" aria-live="polite" aria-atomic="true" class="text-[11px] font-mono text-slate-400"></span>
                 </div>
                 <textarea id="css-export-preview" readonly rows="10" spellcheck="false" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-xs leading-relaxed text-slate-200 focus:outline-none focus:border-blue-500 resize-y"></textarea>
             </div>
@@ -117,12 +118,12 @@
     </div>
 
     <!-- Adobe Swatch Exchange Export Dialog -->
-    <div id="ase-export-modal" role="dialog" aria-modal="true" aria-labelledby="ase-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="ase-export-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ase-export-modal-title" aria-describedby="ase-export-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 id="ase-export-modal-title" class="text-base font-bold text-slate-100">Export Adobe Swatch Exchange</h3>
-                    <p class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
+                    <p id="ase-export-modal-description" class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
                 </div>
                 <button type="button" id="ase-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,7 +143,7 @@
 
             <div class="flex items-center justify-between gap-3 shrink-0">
                 <h4 class="text-xs font-semibold text-slate-300">Export Preview</h4>
-                <span id="ase-export-count" class="text-[11px] font-mono text-slate-400"></span>
+                <span id="ase-export-count" role="status" aria-live="polite" aria-atomic="true" class="text-[11px] font-mono text-slate-400"></span>
             </div>
             <div id="ase-export-preview" aria-label="Adobe Swatch Exchange export preview" class="min-h-0 flex-1 overflow-y-auto space-y-3 pr-1"></div>
 
@@ -173,18 +174,18 @@
                     </div>
                     <div class="flex flex-col items-stretch gap-1.5 shrink-0 pt-0.5">
                         <div class="flex items-center gap-1">
-                            <button id="undo-btn" disabled title="Undo last change (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                            <button id="undo-btn" disabled aria-label="Undo last change" title="Undo last change (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"></path>
                                 </svg>
                             </button>
-                            <button id="redo-btn" disabled title="Redo last undone change (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                            <button id="redo-btn" disabled aria-label="Redo last undone change" title="Redo last undone change (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"></path>
                                 </svg>
                             </button>
                         </div>
-                        <button id="reset-btn" type="button" title="Reset all palettes to default" class="w-full py-1 px-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1">
+                        <button id="reset-btn" type="button" aria-haspopup="dialog" aria-controls="reset-confirm-modal" aria-expanded="false" title="Reset all palettes to default" class="w-full py-1 px-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1">
                             <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                             </svg>
@@ -407,7 +408,7 @@
                     </svg>
                     <span>Export Infinite Painter (.clrs)</span>
                 </button>
-                <button id="export-ase-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <button id="export-ase-btn" aria-haspopup="dialog" aria-controls="ase-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
@@ -419,7 +420,7 @@
                     </svg>
                     <span>Export PNG Swatch Cards</span>
                 </button>
-                <button id="export-css-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <button id="export-css-btn" aria-haspopup="dialog" aria-controls="css-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
                     </svg>
@@ -642,6 +643,89 @@
             }, 4000);
         }
 
+        let activeDialog = null;
+        const dialogReturnTargets = new WeakMap();
+        const DIALOG_FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+        function getDialogFocusableElements(modal) {
+            return Array.from(modal.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR))
+                .filter(element => element.getClientRects().length > 0 && element.getAttribute('aria-hidden') !== 'true');
+        }
+
+        function openDialog(modal, initialFocus = null) {
+            if (!modal) return;
+            let trigger = document.activeElement;
+            if (activeDialog && activeDialog !== modal) {
+                if (activeDialog.contains(trigger)) {
+                    trigger = dialogReturnTargets.get(activeDialog) || trigger;
+                }
+                closeDialog(activeDialog);
+            }
+            if (trigger && trigger !== document.body && !modal.contains(trigger)) {
+                dialogReturnTargets.set(modal, trigger);
+                if (trigger.getAttribute('aria-controls') === modal.id) {
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+            }
+            activeDialog = modal;
+            modal.setAttribute('aria-hidden', 'false');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const focusTarget = initialFocus || getDialogFocusableElements(modal)[0] || modal;
+            focusTarget.focus();
+        }
+
+        function closeDialog(modal) {
+            if (!modal) return;
+            modal.setAttribute('aria-hidden', 'true');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            const trigger = dialogReturnTargets.get(modal);
+            if (trigger && trigger.getAttribute('aria-controls') === modal.id) {
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+            if (activeDialog === modal) activeDialog = null;
+            if (!activeDialog && trigger && trigger.isConnected && !trigger.disabled) {
+                trigger.focus({ preventScroll: true });
+            }
+        }
+
+        function handleDialogKeydown(event) {
+            if (!activeDialog) return false;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDialog(activeDialog);
+                return true;
+            }
+            if (event.key === 'Tab') {
+                const focusable = getDialogFocusableElements(activeDialog);
+                if (focusable.length === 0) {
+                    event.preventDefault();
+                    activeDialog.focus();
+                } else {
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    if (event.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+            return true;
+        }
+
+        function announceStatus(message) {
+            const status = document.getElementById('interaction-status');
+            if (!status) return;
+            status.textContent = '';
+            setTimeout(() => {
+                status.textContent = message;
+            }, 0);
+        }
+
         function captureFullSnapshot() {
             return AppState.captureSnapshot(appState);
         }
@@ -726,18 +810,11 @@
             const modal = document.getElementById('reset-confirm-modal');
             const cancelBtn = document.getElementById('reset-cancel-btn');
             if (!modal) return;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            if (cancelBtn) {
-                requestAnimationFrame(() => cancelBtn.focus());
-            }
+            openDialog(modal, cancelBtn);
         }
 
         function closeResetDialog() {
-            const modal = document.getElementById('reset-confirm-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('reset-confirm-modal'));
         }
 
         function performReset() {
@@ -1049,23 +1126,7 @@
             document.getElementById('undo-btn').addEventListener('click', performUndo);
             document.getElementById('redo-btn').addEventListener('click', performRedo);
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    if (!cssExportModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeCssExportDialog();
-                        return;
-                    }
-                    if (!aseExportModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeAseExportDialog();
-                        return;
-                    }
-                    if (!resetConfirmModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeResetDialog();
-                        return;
-                    }
-                }
+                if (handleDialogKeydown(e)) return;
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' && (document.activeElement.type === 'text' || document.activeElement.type === 'number')) {
                     return;
@@ -1240,10 +1301,11 @@
                 palette.forEach((p, i) => {
                     const hex = oklch_to_hex(p.l, p.c, p.h);
                     const previewHex = getPreviewHex(p.l, p.c, p.h);
-                    const swatch = document.createElement('div');
+                    const swatch = document.createElement('button');
+                    swatch.type = 'button';
                     swatch.className = compact
-                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden'
-                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
+                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10'
+                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10';
                     swatch.style.backgroundColor = previewHex;
 
                     let label = `Stop ${i + 1}`;
@@ -1251,17 +1313,21 @@
                     else if (i === palette.length - 1) label = 'End';
                     else if (p === paletteCfg.mid) label = 'Middle';
                     swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
+                    swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
 
                     swatch.addEventListener('click', (event) => {
                         if (compact) event.stopPropagation();
-                        copyHexToClipboard(hex);
-                        const existing = swatch.querySelector('.min-copied-dot');
-                        if (existing) existing.remove();
-                        const dot = document.createElement('span');
-                        dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
-                        dot.textContent = '✓';
-                        swatch.appendChild(dot);
-                        setTimeout(() => dot.remove(), 800);
+                        copyHexToClipboard(hex).then(copied => {
+                            if (!compact || !copied) return;
+                            const existing = swatch.querySelector('.min-copied-dot');
+                            if (existing) existing.remove();
+                            const dot = document.createElement('span');
+                            dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
+                            dot.setAttribute('aria-hidden', 'true');
+                            dot.textContent = '✓';
+                            swatch.appendChild(dot);
+                            setTimeout(() => dot.remove(), 800);
+                        });
                     });
 
                     container.appendChild(swatch);
@@ -1281,17 +1347,25 @@
                         ? 'bg-blue-500/10 border-blue-400/40'
                         : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
                 }`;
-                paletteGroup.title = `Select ${label}`;
+                paletteGroup.setAttribute('role', 'group');
+                paletteGroup.setAttribute('aria-label', `${label} palette`);
                 paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
 
-                const nameTag = document.createElement('span');
-                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1';
+                const nameTag = document.createElement('button');
+                nameTag.type = 'button';
+                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1 bg-transparent border-0 text-left';
+                nameTag.setAttribute('aria-label', `Select ${label} palette`);
+                nameTag.setAttribute('aria-pressed', String(rowIndex === appState.activeIndex));
+                nameTag.dataset.paletteSelectIndex = String(rowIndex);
                 nameTag.textContent = label;
                 nameTag.title = label;
+                nameTag.addEventListener('click', () => selectPaletteRow(rowIndex));
                 paletteGroup.appendChild(nameTag);
 
                 const swatches = document.createElement('div');
                 swatches.className = 'flex items-center gap-0.5 flex-1 min-w-0';
+                swatches.setAttribute('role', 'group');
+                swatches.setAttribute('aria-label', `${label} color stops`);
                 appendSwatches(swatches, palette, paletteCfg, true);
                 paletteGroup.appendChild(swatches);
                 desktopFrag.appendChild(paletteGroup);
@@ -1320,7 +1394,12 @@
             recordImmediateUndo();
             appState.activeIndex = rowIndex;
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Selected ${getPaletteDisplayName(state, rowIndex)}.`);
             updateAll();
+            const selector = `[data-palette-select-index="${rowIndex}"]`;
+            const focusTarget = Array.from(document.querySelectorAll(selector))
+                .find(element => element.getClientRects().length > 0);
+            if (focusTarget) focusTarget.focus({ preventScroll: true });
         }
 
         function addPaletteRow() {
@@ -1336,12 +1415,14 @@
             appState.palettes.push(newPalette);
             appState.activeIndex = appState.palettes.length - 1;
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Added and selected ${getPaletteDisplayName(state, appState.activeIndex)}.`);
             updateAll();
         }
 
         function deletePaletteRow(rowIndex) {
             if (appState.palettes.length <= 1) return;
             if (rowIndex < 0 || rowIndex >= appState.palettes.length) return;
+            const deletedName = getPaletteDisplayName(appState.palettes[rowIndex], rowIndex);
             recordImmediateUndo();
             appState.palettes.splice(rowIndex, 1);
             if (appState.activeIndex >= appState.palettes.length) {
@@ -1350,6 +1431,7 @@
                 appState.activeIndex -= 1;
             }
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Deleted ${deletedName}. Selected ${getPaletteDisplayName(state, appState.activeIndex)}.`);
             updateAll();
         }
 
@@ -1426,9 +1508,11 @@
             const toIdx = insertSlot > fromIdx ? insertSlot - 1 : insertSlot;
             if (toIdx === fromIdx || toIdx < 0 || toIdx >= appState.palettes.length) return;
 
+            const movedName = getPaletteDisplayName(appState.palettes[fromIdx], fromIdx);
             recordImmediateUndo();
             AppState.reorderPalettes(appState, fromIdx, toIdx);
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Moved ${movedName} to position ${toIdx + 1} of ${appState.palettes.length}.`);
             lastRenderedPaletteCount = -1;
             updateAll();
         }
@@ -1454,6 +1538,7 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Infinite Painter palette download started.', 'success');
         }
 
         function openAseExportDialog() {
@@ -1461,16 +1546,11 @@
             const typeSelect = document.getElementById('ase-swatch-type-select');
             if (!modal || !typeSelect) return;
             refreshAseExportPreview();
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            requestAnimationFrame(() => typeSelect.focus());
+            openDialog(modal, typeSelect);
         }
 
         function closeAseExportDialog() {
-            const modal = document.getElementById('ase-export-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('ase-export-modal'));
         }
 
         function refreshAseExportPreview() {
@@ -1545,6 +1625,7 @@
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             closeAseExportDialog();
+            showToast('Adobe Swatch Exchange download started.', 'success');
         }
 
         function buildPaletteSwatchCardsCanvas() {
@@ -1591,6 +1672,7 @@
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('PNG swatch card download started.', 'success');
             }, 'image/png');
         }
 
@@ -1623,6 +1705,7 @@
                 btn.className = isActive
                     ? 'css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors bg-blue-600 text-white'
                     : 'css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors text-slate-400 hover:text-white';
+                btn.setAttribute('aria-pressed', String(isActive));
             });
 
             const { cssText, totalVars } = buildCssVariablesOutput(cssExportFormat);
@@ -1639,39 +1722,23 @@
             if (defaultFormat) cssExportFormat = defaultFormat;
             if (copyLabel) copyLabel.textContent = 'Copy CSS';
             refreshCssExportPreview();
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
             const previewEl = document.getElementById('css-export-preview');
-            if (previewEl) {
-                requestAnimationFrame(() => previewEl.focus());
-            }
+            openDialog(modal, previewEl);
         }
 
         function closeCssExportDialog() {
-            const modal = document.getElementById('css-export-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('css-export-modal'));
         }
 
-        function copyCssExportToClipboard() {
+        async function copyCssExportToClipboard() {
             const previewEl = document.getElementById('css-export-preview');
             const copyLabel = document.getElementById('css-export-copy-label');
             if (!previewEl) return;
 
-            previewEl.focus();
-            previewEl.select();
-            previewEl.setSelectionRange(0, previewEl.value.length);
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (_) {
-                copied = false;
+            if (!await writeTextToClipboard(previewEl.value)) {
+                showToast('Unable to copy CSS custom properties to the clipboard.');
+                return;
             }
-            if (!copied) {
-                fallbackCopyText(previewEl.value);
-            }
-
             if (copyLabel) {
                 copyLabel.textContent = 'Copied!';
                 setTimeout(() => {
@@ -1693,6 +1760,7 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('CSS file download started.', 'success');
         }
 
         // Sanitize and export/import full generator configuration (excluding undo memory)
@@ -1708,6 +1776,7 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+            showToast('Configuration JSON download started.', 'success');
         }
 
         function importConfigurationJson(file) {
@@ -1739,6 +1808,7 @@
                     state = appState.palettes[appState.activeIndex];
                     synchronizePaletteStepsToActive();
                     updateAll();
+                    showToast('Configuration imported.', 'success');
                 } catch (err) {
                     const message = err && typeof err.message === 'string' ? err.message : 'Unknown error.';
                     showToast(`Failed to import JSON configuration: ${message}`);
@@ -2608,28 +2678,48 @@
             });
         }
 
-        function copyHexToClipboard(hex, swatchEl) {
+        async function copyHexToClipboard(hex, swatchEl) {
             const upperHex = hex.toUpperCase();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(upperHex).catch(() => fallbackCopyText(upperHex));
-            } else {
-                fallbackCopyText(upperHex);
+            if (!await writeTextToClipboard(upperHex)) {
+                showToast(`Unable to copy ${upperHex} to the clipboard.`);
+                return false;
             }
             if (swatchEl) {
                 showSwatchCopiedBadge(swatchEl);
             }
+            showToast(`${upperHex} copied to the clipboard.`, 'success');
+            return true;
+        }
+
+        async function writeTextToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (_) {}
+            }
+            return fallbackCopyText(text);
         }
 
         function fallbackCopyText(text) {
+            const previousFocus = document.activeElement;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.setAttribute('readonly', '');
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
             document.body.appendChild(ta);
+            ta.focus();
             ta.select();
-            try { document.execCommand('copy'); } catch (_) {}
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (_) {}
             document.body.removeChild(ta);
+            if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+                previousFocus.focus({ preventScroll: true });
+            }
+            return copied;
         }
 
         function showSwatchCopiedBadge(swatchEl) {
@@ -2656,8 +2746,9 @@
             palette.forEach((p, i) => {
                 const hex = oklch_to_hex(p.l, p.c, p.h);
                 const previewHex = getPreviewHex(p.l, p.c, p.h);
-                const swatch = document.createElement('div');
-                swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 cursor-pointer group';
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 group bg-transparent border-0 p-0 text-left';
                 swatch.title = `Click to copy ${hex.toUpperCase()}`;
 
                 let label = '';
@@ -2665,9 +2756,10 @@
                 else if (i === palette.length - 1) label = 'End';
                 else if (p === cfg.mid) label = 'Middle';
                 else label = `Stop ${i + 1}`;
+                swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
 
                 swatch.innerHTML = `
-                    <div class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden" style="background-color: ${previewHex}"></div>
+                    <div aria-hidden="true" class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden" style="background-color: ${previewHex}"></div>
                     <span class="text-[10px] font-mono text-slate-300 group-hover:text-white uppercase">${hex}</span>
                     <span class="text-[9px] text-slate-500 font-bold tracking-wider uppercase">${label}</span>
                 `;
@@ -2729,6 +2821,12 @@
                     if (activeOnly && !isSelected) return;
                     const palette = isSelected ? activePalette : generatePalette(cfg, frameCache);
                     const rowEl = existingRows[rowIndex];
+                    rowEl.setAttribute('aria-label', `${getPaletteDisplayName(cfg, rowIndex)} palette${isSelected ? ', selected' : ''}`);
+                    const selectButton = rowEl.querySelector('.palette-select-button');
+                    if (selectButton) {
+                        selectButton.setAttribute('aria-label', `${isSelected ? 'Selected' : 'Select'} palette ${rowIndex + 1}: ${getPaletteDisplayName(cfg, rowIndex)}`);
+                        selectButton.setAttribute('aria-pressed', String(isSelected));
+                    }
                     const badgeCountEl = rowEl.querySelector('.row-steps-count');
                     if (badgeCountEl) badgeCountEl.textContent = cfg.steps;
 
@@ -2772,6 +2870,8 @@
 
                 const rowEl = document.createElement('div');
                 rowEl.dataset.paletteRow = String(rowIndex);
+                rowEl.setAttribute('role', 'group');
+                rowEl.setAttribute('aria-label', `${getPaletteDisplayName(cfg, rowIndex)} palette${isSelected ? ', selected' : ''}`);
                 rowEl.className = `flex flex-col gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${
                     isSelected
                         ? 'bg-slate-800/80 border-blue-400/70 ring-1 ring-blue-400/30 shadow-md'
@@ -2786,13 +2886,13 @@
                     stopsBar.addEventListener('click', (e) => e.stopPropagation());
                     stopsBar.innerHTML = `
                         <div class="flex items-center gap-2 min-w-0">
-                            <label class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
-                            <input type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                            <label for="active-palette-name-${rowIndex}" class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
+                            <input id="active-palette-name-${rowIndex}" type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
                         </div>
                         <div class="flex items-center gap-3 flex-1 min-w-[200px] justify-start">
                             <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
-                            <input type="range" min="3" max="32" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
-                            <input type="number" min="3" max="32" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                            <input type="range" min="3" max="32" step="1" value="${cfg.steps}" aria-label="Color stops slider for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
+                            <input type="number" min="3" max="32" value="${cfg.steps}" aria-label="Color stops count for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
                             <button type="button" class="palette-steps-sync-toggle shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500" aria-pressed="false" aria-label="Synchronize stop counts across palettes" title="Synchronize stop counts across palettes">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <g class="palette-steps-linked-icon" style="display:none">
@@ -2904,6 +3004,7 @@
                         ? 'bg-slate-900/90 hover:bg-slate-700 text-slate-400 hover:text-white border-slate-700/80 cursor-grab active:cursor-grabbing'
                         : 'bg-slate-900/40 text-slate-600 border-slate-800/70 opacity-45 cursor-not-allowed'
                 }`;
+                dragBtn.setAttribute('aria-label', `Drag to reorder ${getPaletteDisplayName(cfg, rowIndex)}`);
                 dragBtn.innerHTML = `
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm7-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
@@ -2924,12 +3025,21 @@
                 mainRowLine.appendChild(dragBtn);
 
                 // Left Row Indicator
-                const badgeEl = document.createElement('div');
-                badgeEl.className = `flex flex-col items-center justify-center shrink-0 w-10 py-1 rounded-lg border text-[10px] font-mono font-bold ${
+                const badgeEl = document.createElement('button');
+                badgeEl.type = 'button';
+                badgeEl.className = `palette-select-button flex flex-col items-center justify-center shrink-0 w-10 py-1 rounded-lg border text-[10px] font-mono font-bold ${
                     isSelected
                         ? 'bg-blue-500/20 border-blue-400/50 text-blue-300'
                         : 'bg-slate-900 border-slate-800 text-slate-500'
                 }`;
+                badgeEl.setAttribute('aria-label', `${isSelected ? 'Selected' : 'Select'} palette ${rowIndex + 1}: ${getPaletteDisplayName(cfg, rowIndex)}`);
+                badgeEl.setAttribute('aria-pressed', String(isSelected));
+                badgeEl.dataset.paletteSelectIndex = String(rowIndex);
+                badgeEl.title = `Select ${getPaletteDisplayName(cfg, rowIndex)}`;
+                badgeEl.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    selectPaletteRow(rowIndex);
+                });
                 badgeEl.innerHTML = `
                     <span>#${rowIndex + 1}</span>
                     <span class="row-steps-count text-[9px] font-normal mt-0.5 ${isSelected ? 'text-blue-300' : 'text-slate-600'}">${cfg.steps}</span>
@@ -2947,6 +3057,7 @@
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
                     delBtn.title = `Delete ${getPaletteDisplayName(cfg, rowIndex)}`;
+                    delBtn.setAttribute('aria-label', `Delete ${getPaletteDisplayName(cfg, rowIndex)}`);
                     delBtn.className = 'shrink-0 p-2 rounded-lg bg-slate-900/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/80 hover:border-red-500/40 transition-colors';
                     delBtn.innerHTML = `
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

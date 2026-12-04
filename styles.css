@@ -15,9 +15,13 @@
         .ghost-palette { cursor: pointer; opacity: 0.25; transition: opacity 0.15s ease; }
         .ghost-palette:hover { opacity: 0.6; }
         .ghost-hit-curve { stroke: transparent; fill: none; stroke-width: 14; stroke-linecap: round; }
-        .editor-canvas-svg { cursor: grab; }
+        .editor-canvas-svg { cursor: grab; touch-action: none; }
         .editor-canvas-svg.is-panning { cursor: grabbing; }
         #app-title { filter: contrast(0.5) brightness(1.5) saturate(2); }
+        :focus-visible {
+            outline: 2px solid #60a5fa !important;
+            outline-offset: 3px !important;
+        }
 
         /* Palette row drag reordering indicators */
         .palette-row-dragging {
