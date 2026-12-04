@@ -45,11 +45,20 @@ An interactive, browser-based color palette studio specifically designed to crea
 
 ## Getting Started
 
-This project is a zero-build, single-file web application.
+This project is a zero-build web application with a modular static-file structure.
 
-1. **Run Locally:** Download or clone the repository and open `index.html` in any modern web browser.
+1. **Run Locally:** Download or clone the repository and open `index.html` in any modern web browser. For local PWA/service-worker behavior, serve the repository over HTTP.
 2. **Host Online:** Upload the files to GitHub and enable **GitHub Pages** to use it from anywhere.
 3. **Install as PWA:** Open the hosted page in Chrome, Edge, or Safari and use your browser's **Install App** / **Add to Home Screen** option for standalone offline access.
+
+## Architecture
+
+- `index.html` contains the application markup and UI behavior.
+- `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
+- `styles.css` contains the reusable application styles.
+- `sw.js` caches the HTML entry point and its local modules for offline startup.
+
+The app remains build-free: these files are loaded directly by the browser.
 
 ## Controls & Shortcuts
 
