@@ -55,10 +55,20 @@ This project is a zero-build web application with a modular static-file structur
 
 - `index.html` contains the application markup and UI behavior.
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
+- `app-state.js` contains palette validation, persistence, snapshots, undo/redo history, and reorder/synchronization helpers.
+- `export-formats.js` builds the ASE, CSS, PNG-card dimensions, and Infinite Painter export payloads.
 - `styles.css` contains the reusable application styles.
 - `sw.js` caches the HTML entry point and its local modules for offline startup.
 
 The app remains build-free: these files are loaded directly by the browser.
+
+## Tests
+
+Run the dependency-free correctness suite with Node.js 18 or later:
+
+```sh
+npm test
+```
 
 ## Controls & Shortcuts
 

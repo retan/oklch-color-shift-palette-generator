@@ -169,6 +169,10 @@
             return `#${r_h}${g_h}${b_h}`;
         }
 
+        function getPreviewHex(l, c, h, valueCheck, huePreservingGamut) {
+            return oklch_to_hex(l, valueCheck ? 0 : c, h, huePreservingGamut);
+        }
+
         // sRGB Hex -> OKlch (For color picker & text input syncing)
         function hex_to_srgb(hex) {
             return {
@@ -344,5 +348,5 @@
         }
 
 
-    global.ColorMath = { MAX_C, shortAngleDist, bezier3, oklch_to_oklab, oklab_to_oklch, getPointAtT1, getPointAtT2, dist, oklab_to_linear_srgb, linear_srgb_to_srgb, findMaxSrgbChroma, resolveSrgbGamutColor, gamut_map_oklch_to_linear_srgb, oklch_to_hex, hex_to_srgb, srgb_to_linear, linear_srgb_to_oklab, hex_to_oklch, buildCurveData, getPointAtLength, getTargetStopFractions, getPaletteCurves, generatePalette };
+    global.ColorMath = { MAX_C, shortAngleDist, bezier3, oklch_to_oklab, oklab_to_oklch, getPointAtT1, getPointAtT2, dist, oklab_to_linear_srgb, linear_srgb_to_srgb, findMaxSrgbChroma, resolveSrgbGamutColor, gamut_map_oklch_to_linear_srgb, oklch_to_hex, getPreviewHex, hex_to_srgb, srgb_to_linear, linear_srgb_to_oklab, hex_to_oklch, buildCurveData, getPointAtLength, getTargetStopFractions, getPaletteCurves, generatePalette };
 })(globalThis);
