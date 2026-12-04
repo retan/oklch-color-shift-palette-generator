@@ -1281,110 +1281,180 @@
             }
         }
 
-        function buildMinimizedSwatchStrip(activePalette, cfg) {
+        let minimizedPaletteStructure = null;
+
+        function getPaletteStopLabel(palette, cfg, index) {
+            if (index === 0) return 'Start';
+            if (index === palette.length - 1) return 'End';
+            if (palette[index] === cfg.mid) return 'Middle';
+            return `Stop ${index + 1}`;
+        }
+
+        function createMinimizedSwatchButton(compact) {
+            const swatch = document.createElement('button');
+            swatch.type = 'button';
+            swatch.dataset.minimizedSwatch = 'true';
+            swatch.className = compact
+                ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10'
+                : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10';
+            swatch.addEventListener('click', (event) => {
+                if (compact) event.stopPropagation();
+                const hex = swatch.dataset.copyHex;
+                copyHexToClipboard(hex).then(copied => {
+                    if (!compact || !copied) return;
+                    const existing = swatch.querySelector('.min-copied-dot');
+                    if (existing) existing.remove();
+                    const dot = document.createElement('span');
+                    dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
+                    dot.setAttribute('aria-hidden', 'true');
+                    dot.textContent = '✓';
+                    swatch.appendChild(dot);
+                    setTimeout(() => dot.remove(), 800);
+                });
+            });
+            return swatch;
+        }
+
+        function updateMinimizedSwatches(container, palette, cfg, compact) {
+            let buttons = Array.from(container.children).filter(element =>
+                element.tagName === 'BUTTON' && element.dataset.minimizedSwatch === 'true'
+            );
+            if (buttons.length !== palette.length) {
+                buttons.forEach(button => button.remove());
+                buttons = palette.map(() => createMinimizedSwatchButton(compact));
+                buttons.forEach(button => container.appendChild(button));
+            }
+
+            buttons.forEach((swatch, index) => {
+                const point = palette[index];
+                const hex = oklch_to_hex(point.l, point.c, point.h);
+                const previewHex = getPreviewHex(point.l, point.c, point.h);
+                const label = getPaletteStopLabel(palette, cfg, index);
+                const copiedDot = swatch.querySelector('.min-copied-dot');
+                if (copiedDot) copiedDot.remove();
+                swatch.dataset.copyHex = hex;
+                swatch.style.backgroundColor = previewHex;
+                swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
+                swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
+            });
+        }
+
+        // Keep minimized strip structure stable across value changes; identity, selection, and names rebuild groups.
+        function buildMinimizedSwatchStrip(activePalette, cfg, activeOnly = false, frameCache = null) {
             const mobileStripEl = document.getElementById('minimized-mobile-palette');
             const desktopStripEl = document.getElementById('minimized-desktop-palettes');
             if (!mobileStripEl || !desktopStripEl) return;
-            const mobileFrag = document.createDocumentFragment();
 
-            const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
-            if (trimmedName || appState.palettes.length > 1) {
-                const nameTag = document.createElement('span');
-                const label = getPaletteDisplayName(cfg, appState.activeIndex);
-                nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
-                nameTag.textContent = label;
-                nameTag.title = `Active palette: ${label}`;
-                mobileFrag.appendChild(nameTag);
+            const labels = appState.palettes.map((paletteCfg, rowIndex) =>
+                getPaletteDisplayName(paletteCfg, rowIndex)
+            );
+            const showMobileName = Boolean(cfg && typeof cfg.name === 'string' && cfg.name.trim()) ||
+                appState.palettes.length > 1;
+            const structureChanged = !minimizedPaletteStructure ||
+                minimizedPaletteStructure.activeIndex !== appState.activeIndex ||
+                minimizedPaletteStructure.showMobileName !== showMobileName ||
+                minimizedPaletteStructure.palettes.length !== appState.palettes.length ||
+                appState.palettes.some((paletteCfg, rowIndex) =>
+                    minimizedPaletteStructure.palettes[rowIndex] !== paletteCfg ||
+                    minimizedPaletteStructure.labels[rowIndex] !== labels[rowIndex]
+                );
+
+            if (structureChanged) {
+                minimizedPaletteStructure = {
+                    activeIndex: appState.activeIndex,
+                    palettes: appState.palettes.slice(),
+                    labels,
+                    showMobileName
+                };
+                mobileStripEl.replaceChildren();
+                desktopStripEl.replaceChildren();
+
+                if (showMobileName) {
+                    const nameTag = document.createElement('span');
+                    const label = labels[appState.activeIndex];
+                    nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
+                    nameTag.textContent = label;
+                    nameTag.title = `Active palette: ${label}`;
+                    mobileStripEl.appendChild(nameTag);
+                }
+
+                appState.palettes.forEach((paletteCfg, rowIndex) => {
+                    const label = labels[rowIndex];
+                    const paletteGroup = document.createElement('div');
+                    paletteGroup.dataset.minimizedPaletteIndex = String(rowIndex);
+                    paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
+                        rowIndex === appState.activeIndex
+                            ? 'bg-blue-500/10 border-blue-400/40'
+                            : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
+                    }`;
+                    paletteGroup.setAttribute('role', 'group');
+                    paletteGroup.setAttribute('aria-label', `${label} palette`);
+                    paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
+
+                    const nameTag = document.createElement('button');
+                    nameTag.type = 'button';
+                    nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1 bg-transparent border-0 text-left';
+                    nameTag.setAttribute('aria-label', `Select ${label} palette`);
+                    nameTag.setAttribute('aria-pressed', String(rowIndex === appState.activeIndex));
+                    nameTag.dataset.paletteSelectIndex = String(rowIndex);
+                    nameTag.textContent = label;
+                    nameTag.title = label;
+                    nameTag.addEventListener('click', () => selectPaletteRow(rowIndex));
+                    paletteGroup.appendChild(nameTag);
+
+                    const swatches = document.createElement('div');
+                    swatches.className = 'minimized-palette-swatches flex items-center gap-0.5 flex-1 min-w-0';
+                    swatches.setAttribute('role', 'group');
+                    swatches.setAttribute('aria-label', `${label} color stops`);
+                    const palette = rowIndex === appState.activeIndex
+                        ? activePalette
+                        : generatePalette(paletteCfg, frameCache);
+                    updateMinimizedSwatches(swatches, palette, paletteCfg, true);
+                    paletteGroup.appendChild(swatches);
+                    desktopStripEl.appendChild(paletteGroup);
+                });
+
+                const addButton = document.createElement('button');
+                addButton.type = 'button';
+                addButton.title = 'Add palette';
+                addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
+                addButton.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Add palette</span>
+                `;
+                addButton.addEventListener('click', addPaletteRow);
+                desktopStripEl.appendChild(addButton);
+            } else {
+                const paletteRows = activeOnly
+                    ? [appState.activeIndex]
+                    : appState.palettes.map((_, rowIndex) => rowIndex);
+                const missingGroup = paletteRows.some(rowIndex => {
+                    const paletteGroup = desktopStripEl.querySelector(
+                        `[data-minimized-palette-index="${rowIndex}"]`
+                    );
+                    return !paletteGroup || !paletteGroup.querySelector('.minimized-palette-swatches');
+                });
+                if (missingGroup) {
+                    minimizedPaletteStructure = null;
+                    buildMinimizedSwatchStrip(activePalette, cfg, activeOnly, frameCache);
+                    return;
+                }
+                paletteRows.forEach(rowIndex => {
+                    const paletteCfg = appState.palettes[rowIndex];
+                    const palette = rowIndex === appState.activeIndex
+                        ? activePalette
+                        : generatePalette(paletteCfg, frameCache);
+                    const paletteGroup = desktopStripEl.querySelector(
+                        `[data-minimized-palette-index="${rowIndex}"]`
+                    );
+                    const swatches = paletteGroup.querySelector('.minimized-palette-swatches');
+                    updateMinimizedSwatches(swatches, palette, paletteCfg, true);
+                });
             }
 
-            const appendSwatches = (container, palette, paletteCfg, compact = false) => {
-                palette.forEach((p, i) => {
-                    const hex = oklch_to_hex(p.l, p.c, p.h);
-                    const previewHex = getPreviewHex(p.l, p.c, p.h);
-                    const swatch = document.createElement('button');
-                    swatch.type = 'button';
-                    swatch.className = compact
-                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10'
-                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10';
-                    swatch.style.backgroundColor = previewHex;
-
-                    let label = `Stop ${i + 1}`;
-                    if (i === 0) label = 'Start';
-                    else if (i === palette.length - 1) label = 'End';
-                    else if (p === paletteCfg.mid) label = 'Middle';
-                    swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
-                    swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
-
-                    swatch.addEventListener('click', (event) => {
-                        if (compact) event.stopPropagation();
-                        copyHexToClipboard(hex).then(copied => {
-                            if (!compact || !copied) return;
-                            const existing = swatch.querySelector('.min-copied-dot');
-                            if (existing) existing.remove();
-                            const dot = document.createElement('span');
-                            dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
-                            dot.setAttribute('aria-hidden', 'true');
-                            dot.textContent = '✓';
-                            swatch.appendChild(dot);
-                            setTimeout(() => dot.remove(), 800);
-                        });
-                    });
-
-                    container.appendChild(swatch);
-                });
-            };
-
-            appendSwatches(mobileFrag, activePalette, cfg);
-            mobileStripEl.replaceChildren(mobileFrag);
-
-            const desktopFrag = document.createDocumentFragment();
-            appState.palettes.forEach((paletteCfg, rowIndex) => {
-                const palette = generatePalette(paletteCfg);
-                const label = getPaletteDisplayName(paletteCfg, rowIndex);
-                const paletteGroup = document.createElement('div');
-                paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
-                    rowIndex === appState.activeIndex
-                        ? 'bg-blue-500/10 border-blue-400/40'
-                        : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
-                }`;
-                paletteGroup.setAttribute('role', 'group');
-                paletteGroup.setAttribute('aria-label', `${label} palette`);
-                paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
-
-                const nameTag = document.createElement('button');
-                nameTag.type = 'button';
-                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1 bg-transparent border-0 text-left';
-                nameTag.setAttribute('aria-label', `Select ${label} palette`);
-                nameTag.setAttribute('aria-pressed', String(rowIndex === appState.activeIndex));
-                nameTag.dataset.paletteSelectIndex = String(rowIndex);
-                nameTag.textContent = label;
-                nameTag.title = label;
-                nameTag.addEventListener('click', () => selectPaletteRow(rowIndex));
-                paletteGroup.appendChild(nameTag);
-
-                const swatches = document.createElement('div');
-                swatches.className = 'flex items-center gap-0.5 flex-1 min-w-0';
-                swatches.setAttribute('role', 'group');
-                swatches.setAttribute('aria-label', `${label} color stops`);
-                appendSwatches(swatches, palette, paletteCfg, true);
-                paletteGroup.appendChild(swatches);
-                desktopFrag.appendChild(paletteGroup);
-            });
-
-            const addButton = document.createElement('button');
-            addButton.type = 'button';
-            addButton.title = 'Add palette';
-            addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
-            addButton.innerHTML = `
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                <span>Add palette</span>
-            `;
-            addButton.addEventListener('click', addPaletteRow);
-            desktopFrag.appendChild(addButton);
-
-            desktopStripEl.replaceChildren(desktopFrag);
+            updateMinimizedSwatches(mobileStripEl, activePalette, cfg, false);
         }
 
         // Multi-palette row selection, addition, deletion, and drag reordering
@@ -1966,27 +2036,21 @@
             document.body.classList.toggle('overflow-hidden', Boolean(editor));
 
             // Re-render background canvases at higher resolution when expanded for sharp gamut edges
-            cachedMidHue = null;
-            cachedLCSize = null;
-            cachedLCHueGamutMap = null;
-            cachedHCSize = null;
-            cachedHCHueGamutMap = null;
-            cachedHCGamutL = null;
+            cachedLCBackgroundKey = null;
+            cachedHCBackgroundKey = null;
             renderLCBackground();
             renderHCBackground();
         }
 
         let bgRenderedAsPreview = false;
-        let cachedHCSize = null;
-        let cachedHCValueCheck = null;
-        let cachedHCHueGamutMap = null;
-        let cachedHCGamutL = null;
+        let cachedHCBackgroundKey = null;
         let cachedHCImg = null;
         let cachedHCImgSize = 0;
         let cachedHCBaseKey = null;
         let cachedHCBase = null;
 
         function getHCBaseWheel(size) {
+            // Base samples stay at L=0.5; size, value preview, and gamut mapping define this cache.
             const key = `${size}|${uiState.valueCheck}|${appState.huePreservingGamut}`;
             if (cachedHCBaseKey === key && cachedHCBase) return cachedHCBase;
 
@@ -2048,16 +2112,10 @@
                 : (uiState.expandedEditor === 'HC' ? 540 : 300);
             const gamutL = appState.huePreservingGamut ? state.mid.l : 0.5;
             if (isPreview) bgRenderedAsPreview = true;
-            if (
-                cachedHCSize === size &&
-                cachedHCValueCheck === uiState.valueCheck &&
-                cachedHCHueGamutMap === appState.huePreservingGamut &&
-                cachedHCGamutL === gamutL
-            ) return;
-            cachedHCSize = size;
-            cachedHCValueCheck = uiState.valueCheck;
-            cachedHCHueGamutMap = appState.huePreservingGamut;
-            cachedHCGamutL = gamutL;
+            // The HC overlay depends on resolution, value preview, mapping, and mapped lightness.
+            const cacheKey = `${size}|${uiState.valueCheck}|${appState.huePreservingGamut}|${gamutL}`;
+            if (cachedHCBackgroundKey === cacheKey) return;
+            cachedHCBackgroundKey = cacheKey;
 
             const hcCanvas = document.getElementById('bg-hc');
             if (hcCanvas.width !== size || hcCanvas.height !== size) {
@@ -2101,10 +2159,7 @@
             hcCtx.putImageData(hcImg, 0, 0);
         }
 
-        let cachedMidHue = null;
-        let cachedLCSize = null;
-        let cachedLCValueCheck = null;
-        let cachedLCHueGamutMap = null;
+        let cachedLCBackgroundKey = null;
         let cachedLCImg = null;
         let cachedLCImgSize = 0;
         function renderLCBackground(isPreview = false) {
@@ -2114,16 +2169,10 @@
                 ? (uiState.expandedEditor === 'LC' ? 216 : 150)
                 : (uiState.expandedEditor === 'LC' ? 540 : 300);
             if (isPreview) bgRenderedAsPreview = true;
-            if (
-                cachedMidHue === state.mid.h &&
-                cachedLCSize === size &&
-                cachedLCValueCheck === uiState.valueCheck &&
-                cachedLCHueGamutMap === appState.huePreservingGamut
-            ) return;
-            cachedMidHue = state.mid.h;
-            cachedLCSize = size;
-            cachedLCValueCheck = uiState.valueCheck;
-            cachedLCHueGamutMap = appState.huePreservingGamut;
+            // The LC pixels depend on middle hue, resolution, value preview, and gamut mapping.
+            const cacheKey = `${state.mid.h}|${size}|${uiState.valueCheck}|${appState.huePreservingGamut}`;
+            if (cachedLCBackgroundKey === cacheKey) return;
+            cachedLCBackgroundKey = cacheKey;
 
             const lcCanvas = document.getElementById('bg-lc');
             if (lcCanvas.width !== size || lcCanvas.height !== size) {
@@ -2742,44 +2791,50 @@
         let lastRenderedActiveIndex = -1;
 
         function buildSwatchesStrip(swatchesEl, palette, cfg, rowIndex) {
-            const frag = document.createDocumentFragment();
-            palette.forEach((p, i) => {
-                const hex = oklch_to_hex(p.l, p.c, p.h);
-                const previewHex = getPreviewHex(p.l, p.c, p.h);
-                const swatch = document.createElement('button');
-                swatch.type = 'button';
-                swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 group bg-transparent border-0 p-0 text-left';
-                swatch.title = `Click to copy ${hex.toUpperCase()}`;
-
-                let label = '';
-                if (i === 0) label = 'Start';
-                else if (i === palette.length - 1) label = 'End';
-                else if (p === cfg.mid) label = 'Middle';
-                else label = `Stop ${i + 1}`;
-                swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
-
-                swatch.innerHTML = `
-                    <div aria-hidden="true" class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden" style="background-color: ${previewHex}"></div>
-                    <span class="text-[10px] font-mono text-slate-300 group-hover:text-white uppercase">${hex}</span>
-                    <span class="text-[9px] text-slate-500 font-bold tracking-wider uppercase">${label}</span>
-                `;
-
-                swatch.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (rowIndex !== appState.activeIndex) {
-                        selectPaletteRow(rowIndex);
-                        const activeRow = document.querySelector(`[data-palette-row="${rowIndex}"]`);
-                        const newSwatch = activeRow ? activeRow.querySelectorAll('.group')[i] : null;
-                        copyHexToClipboard(hex, newSwatch);
-                    } else {
-                        copyHexToClipboard(hex, swatch);
-                    }
+            let swatches = Array.from(swatchesEl.children);
+            if (swatches.length !== palette.length) {
+                const frag = document.createDocumentFragment();
+                swatches = palette.map((_, index) => {
+                    const swatch = document.createElement('button');
+                    swatch.type = 'button';
+                    swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 group bg-transparent border-0 p-0 text-left';
+                    swatch.innerHTML = `
+                        <div aria-hidden="true" class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden"></div>
+                        <span class="swatch-hex-label text-[10px] font-mono text-slate-300 group-hover:text-white uppercase"></span>
+                        <span class="swatch-stop-label text-[9px] text-slate-500 font-bold tracking-wider uppercase"></span>
+                    `;
+                    swatch.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        const hex = swatch.dataset.copyHex;
+                        if (rowIndex !== appState.activeIndex) {
+                            selectPaletteRow(rowIndex);
+                            const activeRow = document.querySelector(`[data-palette-row="${rowIndex}"]`);
+                            const newSwatch = activeRow ? activeRow.querySelectorAll('.group')[index] : null;
+                            copyHexToClipboard(hex, newSwatch);
+                        } else {
+                            copyHexToClipboard(hex, swatch);
+                        }
+                    });
+                    frag.appendChild(swatch);
+                    return swatch;
                 });
+                swatchesEl.replaceChildren(frag);
+            }
 
-                frag.appendChild(swatch);
+            swatches.forEach((swatch, index) => {
+                const point = palette[index];
+                const hex = oklch_to_hex(point.l, point.c, point.h);
+                const copiedBadge = swatch.querySelector('.copied-badge');
+                if (copiedBadge) copiedBadge.remove();
+                swatch.dataset.copyHex = hex;
+                swatch.title = `Click to copy ${hex.toUpperCase()}`;
+                swatch.setAttribute('aria-label', `Copy ${getPaletteStopLabel(palette, cfg, index)} stop color ${hex.toUpperCase()}`);
+                swatch.querySelector('.swatch-color-box').style.backgroundColor =
+                    getPreviewHex(point.l, point.c, point.h);
+                swatch.querySelector('.swatch-hex-label').textContent = hex;
+                swatch.querySelector('.swatch-stop-label').textContent =
+                    getPaletteStopLabel(palette, cfg, index);
             });
-            swatchesEl.innerHTML = '';
-            swatchesEl.appendChild(frag);
         }
 
         function setActivePaletteSteps(steps) {
@@ -3096,8 +3151,21 @@
 
         /* --- 4. Three.js 3D Visualization --- */
         let scene, camera, renderer, controls, curveObject, sharedSphereGeo;
+        let threeRenderRaf = null;
         const activeSpherePool = [];
         const tmpThreeColor = new THREE.Color();
+
+        function schedule3DRender() {
+            if (!renderer || threeRenderRaf !== null) return;
+            threeRenderRaf = requestAnimationFrame(render3DFrame);
+        }
+
+        function render3DFrame() {
+            threeRenderRaf = null;
+            if (!renderer || !scene || !camera || !controls) return;
+            controls.update();
+            renderer.render(scene, camera);
+        }
 
         function init3D() {
             const container = document.getElementById('3d-container');
@@ -3115,6 +3183,14 @@
             controls.target.set(0, 5, 0);
             controls.enableDamping = true;
             controls.dampingFactor = 0.05;
+            controls.addEventListener('change', schedule3DRender);
+            controls.addEventListener('start', schedule3DRender);
+            controls.addEventListener('end', schedule3DRender);
+            renderer.domElement.addEventListener('pointerdown', schedule3DRender, { passive: true });
+            renderer.domElement.addEventListener('pointermove', event => {
+                if (event.buttons !== 0) schedule3DRender();
+            }, { passive: true });
+            renderer.domElement.addEventListener('wheel', schedule3DRender, { passive: true });
 
             sharedSphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
 
@@ -3202,16 +3278,11 @@
                     camera.aspect = container.clientWidth / container.clientHeight;
                     camera.updateProjectionMatrix();
                     renderer.setSize(container.clientWidth, container.clientHeight);
+                    schedule3DRender();
                 }
             }).observe(container);
 
-            animate3D();
-        }
-
-        function animate3D() {
-            requestAnimationFrame(animate3D);
-            controls.update();
-            renderer.render(scene, camera);
+            schedule3DRender();
         }
 
         function update3D(palette, activeOnly = false, frameCache = null) {
@@ -3350,6 +3421,7 @@
                     entry.mesh.visible = false;
                 }
             }
+            schedule3DRender();
         }
 
         // RequestAnimationFrame coalescing for smooth 2D/3D drags
@@ -3412,7 +3484,7 @@
                 .map(stop => getPreviewHex(stop.l, stop.c, stop.h));
             title.style.backgroundImage = `linear-gradient(to right, ${titleStops.join(', ')})`;
             const generatedPalette = generatePalette(state, frameCache);
-            buildMinimizedSwatchStrip(generatedPalette, state);
+            buildMinimizedSwatchStrip(generatedPalette, state, activeOnly, frameCache);
             if (uiState.paletteDrawerExpanded) {
                 renderAllPaletteRows(generatedPalette, skipStepsInput, activeOnly, frameCache);
             }

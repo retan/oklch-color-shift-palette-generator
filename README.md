@@ -54,6 +54,7 @@ This project is a zero-build web application with a modular static-file structur
 ## Architecture
 
 - `index.html` contains the application markup and UI behavior.
+- `index.html` coalesces interactive redraws, keys LC/HC canvas caches by visual inputs, reuses swatch DOM during value changes, and renders Three.js on demand.
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
 - `gamut-overlays.js` contains the LC/HC gamut checks and canvas pixel compositing used by both 2D editor backgrounds.
 - `app-state.js` contains palette validation, versioned session migration, import limits, snapshots, undo/redo history, and reorder/synchronization helpers.
