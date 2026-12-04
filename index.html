@@ -16,140 +16,11 @@
     <!-- Three.js for 3D Visualization -->
     <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
     <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <style>
-        /* Custom styles for SVG UI */
-        .point { cursor: grab; transition: r 0.1s; }
-        .point:active { cursor: grabbing; }
-        .point:hover { r: 8; stroke-width: 3; }
-        .point.is-locked { cursor: not-allowed; opacity: 0.6; }
-        .point.is-locked:active { cursor: not-allowed; }
-        .handle-line { stroke: #64748b; stroke-width: 1.5; stroke-dasharray: 4; }
-        .curve-1 { stroke: #ffffff; fill: none; stroke-width: 3.5; stroke-linecap: round; }
-        .curve-2 { stroke: #ffffff; fill: none; stroke-width: 3.5; stroke-linecap: round; }
-        .ctrl-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 6; }
-        .main-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 7; }
-        .inner-point { fill: currentColor; pointer-events: none; }
-        .ghost-main-point { fill: #f8fafc; stroke: #0f172a; stroke-width: 2; r: 7; }
-        .ghost-inner-point { r: 3.5; }
-        .ghost-palette { cursor: pointer; opacity: 0.25; transition: opacity 0.15s ease; }
-        .ghost-palette:hover { opacity: 0.6; }
-        .ghost-hit-curve { stroke: transparent; fill: none; stroke-width: 14; stroke-linecap: round; }
-        .editor-canvas-svg { cursor: grab; }
-        .editor-canvas-svg.is-panning { cursor: grabbing; }
-        #app-title { filter: contrast(0.5) brightness(1.5) saturate(2); }
-
-        /* Palette row drag reordering indicators */
-        .palette-row-dragging {
-            opacity: 0.55;
-            transform: scale(0.995);
-        }
-        .palette-drop-above {
-            box-shadow: 0 -2px 0 0 #60a5fa;
-        }
-        .palette-drop-below {
-            box-shadow: 0 2px 0 0 #60a5fa;
-        }
-
-        /* Color Input Swatch Styling Fix */
-        input[type="color"] {
-            -webkit-appearance: none;
-            appearance: none;
-            padding: 0;
-            border: none;
-            background: transparent;
-        }
-        input[type="color"]::-webkit-color-swatch-wrapper {
-            padding: 0;
-        }
-        input[type="color"]::-webkit-color-swatch {
-            border: none;
-            border-right: 1px solid #334155;
-            border-radius: 0;
-        }
-        input[type="color"]::-moz-color-swatch {
-            border: none;
-            border-right: 1px solid #334155;
-            border-radius: 0;
-        }
-
-        /* Full-viewport expanded visual editor mode */
-        .editor-card.is-expanded {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            background-color: #020617;
-            border-radius: 0;
-            border: none;
-            padding: 1rem;
-            justify-content: space-between;
-            overflow-y: auto;
-        }
-        @media (min-width: 640px) {
-            .editor-card.is-expanded {
-                padding: 1.5rem;
-            }
-        }
-        .editor-card.is-expanded .editor-header {
-            max-width: 56rem;
-            margin-bottom: 0.5rem;
-        }
-        .editor-card.is-expanded .editor-stage {
-            width: min(calc(100vw - 2rem), calc(100dvh - 10.5rem));
-            height: min(calc(100vw - 2rem), calc(100dvh - 10.5rem));
-            max-width: none;
-            flex-shrink: 0;
-        }
-        .editor-card.is-expanded .editor-caption,
-        .editor-card.is-expanded .editor-actions {
-            max-width: 28rem;
-        }
-        /* Finer nodes & strokes in expanded mode for high-precision control */
-        .editor-card.is-expanded .ctrl-point { r: 3.5; stroke-width: 1.2; }
-        .editor-card.is-expanded .main-point { r: 4.5; stroke-width: 1.2; }
-        .editor-card.is-expanded .inner-point { r: 2.2; }
-        .editor-card.is-expanded .ghost-main-point { r: 4.5; stroke-width: 1.2; }
-        .editor-card.is-expanded .ghost-inner-point { r: 2.2; }
-        .editor-card.is-expanded .point:hover { r: 5.5; stroke-width: 1.6; }
-        .editor-card.is-expanded .curve-1,
-        .editor-card.is-expanded .curve-2 { stroke-width: 2; }
-        .editor-card.is-expanded .handle-line { stroke-width: 1; stroke-dasharray: 2.5; }
-
-        /* Hide scrollbars but keep functionality */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #1e293b; }
-        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
-
-        /* Custom Slider Style */
-        input[type=range].color-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 12px;
-            border-radius: 6px;
-            background: #334155;
-            outline: none;
-        }
-        input[type=range].color-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #ffffff;
-            border: 2px solid #0f172a;
-            cursor: pointer;
-            box-shadow: 0 0 2px rgba(0,0,0,0.5);
-        }
-        input[type=range].color-slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #ffffff;
-            border: 2px solid #0f172a;
-            cursor: pointer;
-            box-shadow: 0 0 2px rgba(0,0,0,0.5);
-        }
-    </style>
+    <script src="color-math.js"></script>
+    <script src="gamut-overlays.js"></script>
+    <script src="app-state.js"></script>
+    <script src="export-formats.js"></script>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-slate-950 text-slate-200 min-h-dvh w-full overflow-x-hidden overflow-y-auto lg:h-dvh lg:w-screen lg:overflow-hidden flex flex-col font-sans">
 
@@ -157,7 +28,8 @@
     <div id="palette-drawer-backdrop" class="fixed inset-0 z-20 hidden bg-slate-950/60 backdrop-blur-[1px]"></div>
 
     <!-- Status Toast Banner (replaces blocking alerts) -->
-    <div id="status-toast" class="fixed top-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-red-500/60 text-slate-100 text-xs shadow-xl"></div>
+    <div id="status-toast" role="status" aria-live="polite" aria-atomic="true" class="fixed top-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 border border-red-500/60 text-slate-100 text-xs shadow-xl"></div>
+    <div id="interaction-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <!-- PWA Update Available Banner -->
     <div id="sw-update-banner" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-blue-500/60 text-slate-100 text-xs shadow-2xl">
@@ -169,7 +41,7 @@
     </div>
 
     <!-- Reset Confirmation Warning Dialog -->
-    <div id="reset-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="reset-confirm-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="reset-confirm-modal-title" aria-describedby="reset-confirm-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
             <div class="flex items-start gap-3">
                 <div class="p-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 shrink-0 mt-0.5">
@@ -179,7 +51,7 @@
                 </div>
                 <div>
                     <h3 id="reset-confirm-modal-title" class="text-base font-bold text-slate-100">Reset All Palettes?</h3>
-                    <p class="text-xs text-slate-400 mt-1">This will reset all palettes, stops, handles, and settings to their defaults. This action cannot be undone.</p>
+                    <p id="reset-confirm-modal-description" class="text-xs text-slate-400 mt-1">This will reset all palettes, stops, handles, and settings to their defaults. This action cannot be undone.</p>
                 </div>
             </div>
             <div class="flex items-center justify-end gap-2.5 pt-1">
@@ -194,12 +66,12 @@
     </div>
 
     <!-- CSS Custom Properties Export Dialog -->
-    <div id="css-export-modal" role="dialog" aria-modal="true" aria-labelledby="css-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="css-export-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="css-export-modal-title" aria-describedby="css-export-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg p-5 space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 id="css-export-modal-title" class="text-base font-bold text-slate-100">Export CSS Custom Properties</h3>
-                    <p class="text-xs text-slate-400 mt-1">Copy or download all palettes as CSS variables in <code class="text-slate-300">oklch()</code> or <code class="text-slate-300">hex</code> format.</p>
+                    <p id="css-export-modal-description" class="text-xs text-slate-400 mt-1">Copy or download all palettes as CSS variables in <code class="text-slate-300">oklch()</code> or <code class="text-slate-300">hex</code> format.</p>
                 </div>
                 <button type="button" id="css-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -210,17 +82,17 @@
 
             <div class="space-y-1.5">
                 <label class="block text-xs font-semibold text-slate-300">Color Format</label>
-                <div class="grid grid-cols-3 gap-1 p-1 bg-slate-950 border border-slate-700 rounded-lg">
-                    <button type="button" data-css-format="oklch" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">oklch()</button>
-                    <button type="button" data-css-format="hex" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">hex</button>
-                    <button type="button" data-css-format="both" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">Both</button>
+                <div role="group" aria-label="Color format" class="grid grid-cols-3 gap-1 p-1 bg-slate-950 border border-slate-700 rounded-lg">
+                    <button type="button" data-css-format="oklch" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">oklch()</button>
+                    <button type="button" data-css-format="hex" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">hex</button>
+                    <button type="button" data-css-format="both" aria-pressed="false" class="css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors">Both</button>
                 </div>
             </div>
 
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
                     <label for="css-export-preview" class="block text-xs font-semibold text-slate-300">Generated CSS Preview</label>
-                    <span id="css-export-count" class="text-[11px] font-mono text-slate-400"></span>
+                    <span id="css-export-count" role="status" aria-live="polite" aria-atomic="true" class="text-[11px] font-mono text-slate-400"></span>
                 </div>
                 <textarea id="css-export-preview" readonly rows="10" spellcheck="false" class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-xs leading-relaxed text-slate-200 focus:outline-none focus:border-blue-500 resize-y"></textarea>
             </div>
@@ -246,12 +118,12 @@
     </div>
 
     <!-- Adobe Swatch Exchange Export Dialog -->
-    <div id="ase-export-modal" role="dialog" aria-modal="true" aria-labelledby="ase-export-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="ase-export-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ase-export-modal-title" aria-describedby="ase-export-modal-description" tabindex="-1" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h3 id="ase-export-modal-title" class="text-base font-bold text-slate-100">Export Adobe Swatch Exchange</h3>
-                    <p class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
+                    <p id="ase-export-modal-description" class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
                 </div>
                 <button type="button" id="ase-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -271,7 +143,7 @@
 
             <div class="flex items-center justify-between gap-3 shrink-0">
                 <h4 class="text-xs font-semibold text-slate-300">Export Preview</h4>
-                <span id="ase-export-count" class="text-[11px] font-mono text-slate-400"></span>
+                <span id="ase-export-count" role="status" aria-live="polite" aria-atomic="true" class="text-[11px] font-mono text-slate-400"></span>
             </div>
             <div id="ase-export-preview" aria-label="Adobe Swatch Exchange export preview" class="min-h-0 flex-1 overflow-y-auto space-y-3 pr-1"></div>
 
@@ -302,18 +174,18 @@
                     </div>
                     <div class="flex flex-col items-stretch gap-1.5 shrink-0 pt-0.5">
                         <div class="flex items-center gap-1">
-                            <button id="undo-btn" disabled title="Undo last change (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                            <button id="undo-btn" disabled aria-label="Undo last change" title="Undo last change (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"></path>
                                 </svg>
                             </button>
-                            <button id="redo-btn" disabled title="Redo last undone change (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
+                            <button id="redo-btn" disabled aria-label="Redo last undone change" title="Redo last undone change (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"></path>
                                 </svg>
                             </button>
                         </div>
-                        <button id="reset-btn" type="button" title="Reset all palettes to default" class="w-full py-1 px-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1">
+                        <button id="reset-btn" type="button" aria-haspopup="dialog" aria-controls="reset-confirm-modal" aria-expanded="false" title="Reset all palettes to default" class="w-full py-1 px-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1">
                             <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                             </svg>
@@ -536,7 +408,7 @@
                     </svg>
                     <span>Export Infinite Painter (.clrs)</span>
                 </button>
-                <button id="export-ase-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <button id="export-ase-btn" aria-haspopup="dialog" aria-controls="ase-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
@@ -548,7 +420,7 @@
                     </svg>
                     <span>Export PNG Swatch Cards</span>
                 </button>
-                <button id="export-css-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+                <button id="export-css-btn" aria-haspopup="dialog" aria-controls="css-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
                     </svg>
@@ -577,47 +449,7 @@
          */
         const SESSION_STORAGE_KEY = 'oklch_color_shift_session_v1';
         const DEFAULT_PALETTE_NAME = 'OKlch Color Shift';
-
-        function createDefaultPaletteConfig() {
-            return {
-                name: '',
-                start: { l: 0.2, c: 0.12, h: 260 },
-                mid: { l: 0.6, c: 0.35, h: 320 },
-                end: { l: 0.95, c: 0.08, h: 50 },
-                handles: {
-                    start_out: { l: 0.35, c: 0.2, h: 290 },
-                    m_in:  { l: 0.45, c: 0.3, h: 300 },
-                    m_out: { l: 0.75, c: 0.4, h: 340 },
-                    end_in:  { l: 0.8,  c: 0.2, h: 10 }
-                },
-                handlesLinked: true,
-                locked: { start: false, mid: false, end: false },
-                steps: 5
-            };
-        }
-
-        function clonePaletteConfig(cfg) {
-            return {
-                name: typeof cfg.name === 'string' ? cfg.name : '',
-                start: { ...cfg.start },
-                mid: { ...cfg.mid },
-                end: { ...cfg.end },
-                handles: {
-                    start_out: { ...cfg.handles.start_out },
-                    m_in:  { ...cfg.handles.m_in },
-                    m_out: { ...cfg.handles.m_out },
-                    end_in:  { ...cfg.handles.end_in }
-                },
-                handlesLinked: cfg.handlesLinked !== false,
-                locked: { ...cfg.locked },
-                steps: cfg.steps
-            };
-        }
-
-        function getPaletteDisplayName(cfg, index) {
-            const trimmed = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
-            return trimmed || `Palette #${index + 1}`;
-        }
+        const { createDefaultPaletteConfig, clonePaletteConfig, getPaletteDisplayName } = AppState;
 
         function escapeHtml(str) {
             return String(str)
@@ -638,8 +470,7 @@
         };
 
         function getPaletteName() {
-            const name = typeof appState.paletteName === 'string' ? appState.paletteName.trim().slice(0, 128) : '';
-            return name || DEFAULT_PALETTE_NAME;
+            return AppState.getPaletteName(appState.paletteName);
         }
 
         function getSafePaletteFileBase() {
@@ -659,50 +490,46 @@
         let state = appState.palettes[0];
 
         function synchronizePaletteStepsToActive() {
-            if (!appState.syncPaletteSteps) return;
-            const steps = appState.palettes[appState.activeIndex].steps;
-            appState.palettes.forEach(cfg => {
-                cfg.steps = steps;
-            });
+            AppState.synchronizePaletteSteps(appState);
+        }
+
+        let lastPersistenceError = null;
+
+        function reportPersistenceError(message) {
+            if (lastPersistenceError !== message) {
+                showToast(message);
+                lastPersistenceError = message;
+            }
         }
 
         function saveSessionState() {
             try {
-                const data = {
-                    version: 1,
-                    activeIndex: appState.activeIndex,
-                    paletteName: getPaletteName(),
-                    tonalScale: appState.tonalScale,
-                    huePreservingGamut: appState.huePreservingGamut,
-                    syncPaletteSteps: appState.syncPaletteSteps,
-                    palettes: appState.palettes.map(clonePaletteConfig)
-                };
+                const data = AppState.createSessionData(appState);
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data));
-            } catch (_) {
-                // Ignore storage quota or restricted browser storage errors
+                lastPersistenceError = null;
+            } catch {
+                reportPersistenceError('Unable to save this session. Browser storage may be full or unavailable.');
             }
         }
 
         function loadSessionState() {
+            let raw;
             try {
-                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.palettes) || parsed.palettes.length === 0) {
-                    return;
+                raw = localStorage.getItem(SESSION_STORAGE_KEY);
+            } catch {
+                reportPersistenceError('Unable to read the saved session. Browser storage may be unavailable.');
+                return;
+            }
+            if (!raw) return;
+            try {
+                if (raw.length > AppState.MAX_CONFIGURATION_BYTES) {
+                    throw new Error('Saved session exceeds the supported size limit.');
                 }
-                appState.palettes = parsed.palettes.map(sanitizePaletteConfig);
-                const nextActive = Number.isInteger(parsed.activeIndex) ? parsed.activeIndex : 0;
-                appState.activeIndex = Math.max(0, Math.min(nextActive, appState.palettes.length - 1));
-                appState.paletteName = typeof parsed.paletteName === 'string' ? parsed.paletteName.slice(0, 128) : DEFAULT_PALETTE_NAME;
-                appState.paletteName = getPaletteName();
-                appState.tonalScale = Boolean(parsed.tonalScale);
-                appState.huePreservingGamut = Boolean(parsed.huePreservingGamut);
-                appState.syncPaletteSteps = typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false;
+                const parsed = JSON.parse(raw);
+                AppState.restoreSessionState(appState, parsed);
                 state = appState.palettes[appState.activeIndex];
-                synchronizePaletteStepsToActive();
-            } catch (_) {
-                // Ignore corrupted session storage data
+            } catch (error) {
+                reportPersistenceError(`Saved session could not be restored; defaults are active. ${error.message}`);
             }
         }
 
@@ -714,7 +541,7 @@
         };
 
         const keys = ['start', 'mid', 'end'];
-        const MAX_C = 0.4;
+        const MAX_C = ColorMath.MAX_C;
 
         function isHandleLocked(handleKey, cfg = state) {
             if (handleKey === 'start_out') return Boolean(cfg.locked.start);
@@ -799,7 +626,6 @@
         }
 
         // Multi-step Undo / Redo state
-        const MAX_UNDO_HISTORY = 50;
         let undoStack = [];
         let redoStack = [];
         let pendingSnapshot = null;
@@ -817,28 +643,96 @@
             }, 4000);
         }
 
+        let activeDialog = null;
+        const dialogReturnTargets = new WeakMap();
+        const DIALOG_FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+        function getDialogFocusableElements(modal) {
+            return Array.from(modal.querySelectorAll(DIALOG_FOCUSABLE_SELECTOR))
+                .filter(element => element.getClientRects().length > 0 && element.getAttribute('aria-hidden') !== 'true');
+        }
+
+        function openDialog(modal, initialFocus = null) {
+            if (!modal) return;
+            let trigger = document.activeElement;
+            if (activeDialog && activeDialog !== modal) {
+                if (activeDialog.contains(trigger)) {
+                    trigger = dialogReturnTargets.get(activeDialog) || trigger;
+                }
+                closeDialog(activeDialog);
+            }
+            if (trigger && trigger !== document.body && !modal.contains(trigger)) {
+                dialogReturnTargets.set(modal, trigger);
+                if (trigger.getAttribute('aria-controls') === modal.id) {
+                    trigger.setAttribute('aria-expanded', 'true');
+                }
+            }
+            activeDialog = modal;
+            modal.setAttribute('aria-hidden', 'false');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const focusTarget = initialFocus || getDialogFocusableElements(modal)[0] || modal;
+            focusTarget.focus();
+        }
+
+        function closeDialog(modal) {
+            if (!modal) return;
+            modal.setAttribute('aria-hidden', 'true');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            const trigger = dialogReturnTargets.get(modal);
+            if (trigger && trigger.getAttribute('aria-controls') === modal.id) {
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+            if (activeDialog === modal) activeDialog = null;
+            if (!activeDialog && trigger && trigger.isConnected && !trigger.disabled) {
+                trigger.focus({ preventScroll: true });
+            }
+        }
+
+        function handleDialogKeydown(event) {
+            if (!activeDialog) return false;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDialog(activeDialog);
+                return true;
+            }
+            if (event.key === 'Tab') {
+                const focusable = getDialogFocusableElements(activeDialog);
+                if (focusable.length === 0) {
+                    event.preventDefault();
+                    activeDialog.focus();
+                } else {
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    if (event.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+            return true;
+        }
+
+        function announceStatus(message) {
+            const status = document.getElementById('interaction-status');
+            if (!status) return;
+            status.textContent = '';
+            setTimeout(() => {
+                status.textContent = message;
+            }, 0);
+        }
+
         function captureFullSnapshot() {
-            return {
-                palettes: appState.palettes.map(clonePaletteConfig),
-                activeIndex: appState.activeIndex,
-                paletteName: getPaletteName(),
-                tonalScale: appState.tonalScale,
-                huePreservingGamut: appState.huePreservingGamut,
-                syncPaletteSteps: appState.syncPaletteSteps
-            };
+            return AppState.captureSnapshot(appState);
         }
 
         function restoreFullSnapshot(snap) {
-            if (!snap) return;
-            appState.palettes = snap.palettes.map(clonePaletteConfig);
-            appState.activeIndex = Math.max(0, Math.min(snap.activeIndex, appState.palettes.length - 1));
-            appState.paletteName = typeof snap.paletteName === 'string' ? snap.paletteName : DEFAULT_PALETTE_NAME;
-            appState.paletteName = getPaletteName();
-            appState.tonalScale = Boolean(snap.tonalScale);
-            appState.huePreservingGamut = Boolean(snap.huePreservingGamut);
-            appState.syncPaletteSteps = Boolean(snap.syncPaletteSteps);
+            if (!AppState.restoreSnapshot(appState, snap)) return;
             state = appState.palettes[appState.activeIndex];
-            synchronizePaletteStepsToActive();
         }
 
         function snapshotsEqual(a, b) {
@@ -846,12 +740,7 @@
         }
 
         function pushUndoSnapshot(snap) {
-            if (!snap) return;
-            undoStack.push(snap);
-            if (undoStack.length > MAX_UNDO_HISTORY) {
-                undoStack.shift();
-            }
-            redoStack = [];
+            AppState.pushUndoSnapshot(undoStack, redoStack, snap);
         }
 
         function updateUndoRedoButtons() {
@@ -895,11 +784,8 @@
 
         function performUndo() {
             if (undoStack.length === 0) return;
-            redoStack.push(captureFullSnapshot());
-            if (redoStack.length > MAX_UNDO_HISTORY) {
-                redoStack.shift();
-            }
-            const previousSnapshot = undoStack.pop();
+            const previousSnapshot = AppState.takeUndoSnapshot(undoStack, redoStack, captureFullSnapshot());
+            if (!previousSnapshot) return;
             restoreFullSnapshot(previousSnapshot);
             pendingSnapshot = null;
             lastRenderedPaletteCount = -1;
@@ -910,11 +796,8 @@
 
         function performRedo() {
             if (redoStack.length === 0) return;
-            undoStack.push(captureFullSnapshot());
-            if (undoStack.length > MAX_UNDO_HISTORY) {
-                undoStack.shift();
-            }
-            const nextSnapshot = redoStack.pop();
+            const nextSnapshot = AppState.takeRedoSnapshot(undoStack, redoStack, captureFullSnapshot());
+            if (!nextSnapshot) return;
             restoreFullSnapshot(nextSnapshot);
             pendingSnapshot = null;
             lastRenderedPaletteCount = -1;
@@ -927,18 +810,11 @@
             const modal = document.getElementById('reset-confirm-modal');
             const cancelBtn = document.getElementById('reset-cancel-btn');
             if (!modal) return;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            if (cancelBtn) {
-                requestAnimationFrame(() => cancelBtn.focus());
-            }
+            openDialog(modal, cancelBtn);
         }
 
         function closeResetDialog() {
-            const modal = document.getElementById('reset-confirm-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('reset-confirm-modal'));
         }
 
         function performReset() {
@@ -959,358 +835,33 @@
 
             try {
                 localStorage.removeItem(SESSION_STORAGE_KEY);
-            } catch (_) {}
+                lastPersistenceError = null;
+            } catch {
+                reportPersistenceError('Unable to clear the saved session. Reset is active for this tab only.');
+            }
 
             lastRenderedPaletteCount = -1;
             lastRenderedActiveIndex = -1;
             updateAll();
         }
 
-        /* --- 1. Math & Color Space Conversions --- */
-
-        // Shortest signed angular distance in degrees [-180, 180]
-        function shortAngleDist(a, b) {
-            let d = (b - a) % 360;
-            if (d > 180) d -= 360;
-            if (d < -180) d += 360;
-            return d;
-        }
-
-        // Cubic Bezier interpolation
-        function bezier3(p0, p1, p2, p3, t) {
-            return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3;
-        }
-
-        // Color Conversion Functions (OKlch <-> OKlab -> Linear sRGB -> sRGB -> Hex)
-        function oklch_to_oklab(l, c, h) {
-            let h_rad = h * Math.PI / 180;
-            return { L: l, a: c * Math.cos(h_rad), b: c * Math.sin(h_rad) };
-        }
-
-        function oklab_to_oklch(L, a, b) {
-            let c = Math.sqrt(a * a + b * b);
-            let h = Math.atan2(b, a) * 180 / Math.PI;
-            if (h < 0) h += 360;
-            return { l: L, c: c, h: h };
-        }
-
-        // Evaluate segment 1 (Start -> Mid) at parameter t [0, 1] using OKlab 3D Cartesian coordinates
-        function getPointAtT1(t, cfg = state) {
-            let p0 = oklch_to_oklab(cfg.start.l, cfg.start.c, cfg.start.h);
-            let p1 = oklch_to_oklab(cfg.handles.start_out.l, cfg.handles.start_out.c, cfg.handles.start_out.h);
-            let p2 = oklch_to_oklab(cfg.handles.m_in.l, cfg.handles.m_in.c, cfg.handles.m_in.h);
-            let p3 = oklch_to_oklab(cfg.mid.l, cfg.mid.c, cfg.mid.h);
-
-            let L = bezier3(p0.L, p1.L, p2.L, p3.L, t);
-            let a = bezier3(p0.a, p1.a, p2.a, p3.a, t);
-            let b = bezier3(p0.b, p1.b, p2.b, p3.b, t);
-
-            return oklab_to_oklch(L, a, b);
-        }
-
-        // Evaluate segment 2 (Mid -> End) at parameter t [0, 1] using OKlab 3D Cartesian coordinates
-        function getPointAtT2(t, cfg = state) {
-            let p0 = oklch_to_oklab(cfg.mid.l, cfg.mid.c, cfg.mid.h);
-            let p1 = oklch_to_oklab(cfg.handles.m_out.l, cfg.handles.m_out.c, cfg.handles.m_out.h);
-            let p2 = oklch_to_oklab(cfg.handles.end_in.l, cfg.handles.end_in.c, cfg.handles.end_in.h);
-            let p3 = oklch_to_oklab(cfg.end.l, cfg.end.c, cfg.end.h);
-
-            let L = bezier3(p0.L, p1.L, p2.L, p3.L, t);
-            let a = bezier3(p0.a, p1.a, p2.a, p3.a, t);
-            let b = bezier3(p0.b, p1.b, p2.b, p3.b, t);
-
-            return oklab_to_oklch(L, a, b);
-        }
-
-        // Euclidean distance in OKlab / cylindrical OKlch space
-        function dist(p1, p2) {
-            let h1 = p1.h * Math.PI / 180;
-            let h2 = p2.h * Math.PI / 180;
-            let x1 = p1.c * Math.cos(h1), y1 = p1.c * Math.sin(h1);
-            let x2 = p2.c * Math.cos(h2), y2 = p2.c * Math.sin(h2);
-            return Math.sqrt((p2.l - p1.l) ** 2 + (x2 - x1) ** 2 + (y2 - y1) ** 2);
-        }
-
-        function oklab_to_linear_srgb(L, a, b) {
-            let l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-            let m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-            let s_ = L - 0.0894841775 * a - 1.2914855480 * b;
-            let l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
-            return {
-                r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-                g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-                b: -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-            };
-        }
-
-        function linear_srgb_to_srgb(c) {
-            let abs = Math.abs(c);
-            let val = abs > 0.0031308 ? 1.055 * Math.pow(abs, 1 / 2.4) - 0.055 : 12.92 * c;
-            return Math.sign(c) * val;
-        }
-
-        // Binary-search the maximum in-gamut sRGB chroma along a fixed (l, cosH, sinH) ray
-        function findMaxSrgbChroma(l, maxC, cosH, sinH, iterations = 24) {
-            if (l <= 0 || l >= 1) return 0;
-            let lo = 0;
-            let hi = Math.max(0, maxC);
-            for (let i = 0; i < iterations; i++) {
-                const mid = 0.5 * (lo + hi);
-                const test = oklab_to_linear_srgb(l, mid * cosH, mid * sinH);
-                if (
-                    test.r >= 0 && test.r <= 1 &&
-                    test.g >= 0 && test.g <= 1 &&
-                    test.b >= 0 && test.b <= 1
-                ) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
-            }
-            return lo;
-        }
-
-        // Map out-of-gamut OKlch (l, c, h) into sRGB by reducing chroma at constant Lightness and Hue
-        function resolveSrgbGamutColor(l, c, h) {
-            if (l <= 0) return { l: 0, c: 0, h, lin: { r: 0, g: 0, b: 0 } };
-            if (l >= 1) return { l: 1, c: 0, h, lin: { r: 1, g: 1, b: 1 } };
-
-            const hRad = h * Math.PI / 180;
-            const cosH = Math.cos(hRad);
-            const sinH = Math.sin(hRad);
-            const eps = 1e-6;
-
-            const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-            if (
-                rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                rawLin.b >= -eps && rawLin.b <= 1 + eps
-            ) {
-                return {
-                    l,
-                    c,
-                    h,
-                    lin: {
-                        r: Math.max(0, Math.min(1, rawLin.r)),
-                        g: Math.max(0, Math.min(1, rawLin.g)),
-                        b: Math.max(0, Math.min(1, rawLin.b))
-                    }
-                };
-            }
-
-            const mappedC = findMaxSrgbChroma(l, c, cosH, sinH, 24);
-            const mappedLin = oklab_to_linear_srgb(l, mappedC * cosH, mappedC * sinH);
-            return {
-                l,
-                c: mappedC,
-                h,
-                lin: {
-                    r: Math.max(0, Math.min(1, mappedLin.r)),
-                    g: Math.max(0, Math.min(1, mappedLin.g)),
-                    b: Math.max(0, Math.min(1, mappedLin.b))
-                }
-            };
-        }
-
-        // Map out-of-gamut OKlch (l, c, h) to linear sRGB by reducing chroma at constant Lightness and Hue
-        function gamut_map_oklch_to_linear_srgb(l, c, h) {
-            return resolveSrgbGamutColor(l, c, h).lin;
-        }
+        /* --- Color math and palette generation --- */
+        const { shortAngleDist, bezier3, oklch_to_oklab, oklab_to_oklch, getPointAtT1, getPointAtT2, dist, oklab_to_linear_srgb, linear_srgb_to_srgb, findMaxSrgbChroma, resolveSrgbGamutColor, gamut_map_oklch_to_linear_srgb, hex_to_srgb, srgb_to_linear, linear_srgb_to_oklab, hex_to_oklch, buildCurveData, getPointAtLength, getTargetStopFractions } = ColorMath;
 
         function oklch_to_hex(l, c, h) {
-            let lin;
-            if (appState.huePreservingGamut) {
-                lin = gamut_map_oklch_to_linear_srgb(l, c, h);
-            } else {
-                let lab = oklch_to_oklab(l, c, h);
-                lin = oklab_to_linear_srgb(lab.L, lab.a, lab.b);
-            }
-            let r = Math.max(0, Math.min(1, linear_srgb_to_srgb(lin.r)));
-            let g = Math.max(0, Math.min(1, linear_srgb_to_srgb(lin.g)));
-            let b = Math.max(0, Math.min(1, linear_srgb_to_srgb(lin.b)));
-            let r_h = Math.round(r * 255).toString(16).padStart(2, '0');
-            let g_h = Math.round(g * 255).toString(16).padStart(2, '0');
-            let b_h = Math.round(b * 255).toString(16).padStart(2, '0');
-            return `#${r_h}${g_h}${b_h}`;
+            return ColorMath.oklch_to_hex(l, c, h, appState.huePreservingGamut);
         }
 
-        // Convert OKlch to display hex, collapsing Chroma to 0 when Value Check is enabled
         function getPreviewHex(l, c, h) {
-            return oklch_to_hex(l, uiState.valueCheck ? 0 : c, h);
-        }
-
-        // sRGB Hex -> OKlch (For color picker & text input syncing)
-        function hex_to_srgb(hex) {
-            return {
-                r: parseInt(hex.substring(1, 3), 16) / 255,
-                g: parseInt(hex.substring(3, 5), 16) / 255,
-                b: parseInt(hex.substring(5, 7), 16) / 255
-            };
-        }
-
-        function srgb_to_linear(c) {
-            return c >= 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92;
-        }
-
-        function linear_srgb_to_oklab(r, g, b) {
-            let l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-            let m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-            let s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-            return {
-                L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-                a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-                b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-            };
-        }
-
-        function hex_to_oklch(hex) {
-            let rgb = hex_to_srgb(hex);
-            let lr = srgb_to_linear(rgb.r), lg = srgb_to_linear(rgb.g), lb = srgb_to_linear(rgb.b);
-            let lab = linear_srgb_to_oklab(lr, lg, lb);
-            let C = Math.sqrt(lab.a ** 2 + lab.b ** 2);
-            let h = Math.atan2(lab.b, lab.a) * 180 / Math.PI;
-            if (h < 0) h += 360;
-            return { l: lab.L, c: Math.min(MAX_C, C), h: h };
-        }
-
-        /* --- 2. Curve Sampling & Palette Generation --- */
-
-        // Sample curve evenly across t and clamp chroma to maximal allowed value [0, MAX_C]
-        function buildCurveData(getPointFn) {
-            let pts = [];
-            let totalLen = 0;
-            let rawFirst = getPointFn(0);
-            let lastPt = {
-                l: rawFirst.l,
-                c: Math.max(0, Math.min(MAX_C, rawFirst.c)),
-                h: rawFirst.h
-            };
-            pts.push({ t: 0, l: lastPt.l, c: lastPt.c, h: lastPt.h, len: 0 });
-
-            const samples = 100;
-            for (let i = 1; i <= samples; i++) {
-                let t = i / samples;
-                let rawPt = getPointFn(t);
-                let pt = {
-                    l: rawPt.l,
-                    c: Math.max(0, Math.min(MAX_C, rawPt.c)),
-                    h: rawPt.h
-                };
-                totalLen += dist(lastPt, pt);
-                pts.push({ t, l: pt.l, c: pt.c, h: pt.h, len: totalLen });
-                lastPt = pt;
-            }
-            return { pts, totalLen };
-        }
-
-        // Interpolate color point along pre-sampled curve data by target arc length
-        function getPointAtLength(curveData, targetLen) {
-            if (targetLen <= 0) return curveData.pts[0];
-            if (targetLen >= curveData.totalLen) return curveData.pts[curveData.pts.length - 1];
-
-            for (let i = 0; i < curveData.pts.length - 1; i++) {
-                let p1 = curveData.pts[i];
-                let p2 = curveData.pts[i + 1];
-                if (targetLen >= p1.len && targetLen <= p2.len) {
-                    let span = p2.len - p1.len;
-                    let ratio = span > 0 ? (targetLen - p1.len) / span : 0;
-                    return {
-                        l: p1.l + ratio * (p2.l - p1.l),
-                        c: p1.c + ratio * (p2.c - p1.c),
-                        h: p1.h + shortAngleDist(p1.h, p2.h) * ratio
-                    };
-                }
-            }
-            return curveData.pts[curveData.pts.length - 1];
-        }
-
-        // Compute normalized target curve positions [0, 1] (even or tonal half-weighted end intervals)
-        function getTargetStopFractions(n, tonalScale) {
-            const u = new Array(n);
-            u[0] = 0;
-            u[n - 1] = 1;
-            if (!tonalScale || n <= 3) {
-                for (let i = 1; i < n - 1; i++) {
-                    u[i] = i / (n - 1);
-                }
-            } else {
-                const denom = 2 * (n - 2);
-                for (let i = 1; i < n - 1; i++) {
-                    u[i] = (2 * i - 1) / denom;
-                }
-            }
-            return u;
+            return ColorMath.getPreviewHex(l, c, h, uiState.valueCheck, appState.huePreservingGamut);
         }
 
         function getPaletteCurves(cfg = state, frameCache = null) {
-            if (frameCache) {
-                let entry = frameCache.get(cfg);
-                if (entry) return entry;
-                entry = {
-                    startToMid: buildCurveData(t => getPointAtT1(t, cfg)),
-                    midToEnd: buildCurveData(t => getPointAtT2(t, cfg)),
-                    palette: null
-                };
-                frameCache.set(cfg, entry);
-                return entry;
-            }
-            return {
-                startToMid: buildCurveData(t => getPointAtT1(t, cfg)),
-                midToEnd: buildCurveData(t => getPointAtT2(t, cfg)),
-                palette: null
-            };
+            return ColorMath.getPaletteCurves(cfg, frameCache);
         }
 
-        // Disperse color stops along OKlch curve (even or tonal-weighted), snapping closest swatch to Middle Stop
         function generatePalette(cfg = state, frameCache = null) {
-            let n = cfg.steps;
-            if (n < 3) return [cfg.start, cfg.end];
-
-            const cached = getPaletteCurves(cfg, frameCache);
-            if (cached.palette) return cached.palette;
-
-            let startToMid = cached.startToMid;
-            let midToEnd = cached.midToEnd;
-            let startToMidLength = startToMid.totalLen;
-            let midToEndLength = midToEnd.totalLen;
-            let totalLen = startToMidLength + midToEndLength;
-
-            const u = getTargetStopFractions(n, appState.tonalScale);
-
-            let midIndex = 1;
-            let bestDiff = Infinity;
-            for (let i = 1; i <= n - 2; i++) {
-                let diff = Math.abs(u[i] * totalLen - startToMidLength);
-                if (diff < bestDiff) {
-                    bestDiff = diff;
-                    midIndex = i;
-                }
-            }
-
-            let palette = [];
-
-            // Distribute Start -> Middle
-            const uMid = u[midIndex];
-            for (let i = 0; i <= midIndex; i++) {
-                if (i === 0) palette.push(cfg.start);
-                else if (i === midIndex) palette.push(cfg.mid);
-                else {
-                    let frac = uMid > 0 ? (u[i] / uMid) : (i / midIndex);
-                    palette.push(getPointAtLength(startToMid, frac * startToMidLength));
-                }
-            }
-
-            // Distribute Middle -> End
-            const uRem = 1 - uMid;
-            for (let i = midIndex + 1; i < n; i++) {
-                if (i === n - 1) palette.push(cfg.end);
-                else {
-                    let frac = uRem > 0 ? ((u[i] - uMid) / uRem) : ((i - midIndex) / (n - 1 - midIndex));
-                    palette.push(getPointAtLength(midToEnd, frac * midToEndLength));
-                }
-            }
-            cached.palette = palette;
-            return palette;
+            return ColorMath.generatePalette(cfg, appState.tonalScale, frameCache);
         }
 
         /* --- 3. DOM & UI Management --- */
@@ -1575,23 +1126,7 @@
             document.getElementById('undo-btn').addEventListener('click', performUndo);
             document.getElementById('redo-btn').addEventListener('click', performRedo);
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    if (!cssExportModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeCssExportDialog();
-                        return;
-                    }
-                    if (!aseExportModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeAseExportDialog();
-                        return;
-                    }
-                    if (!resetConfirmModal.classList.contains('hidden')) {
-                        e.preventDefault();
-                        closeResetDialog();
-                        return;
-                    }
-                }
+                if (handleDialogKeydown(e)) return;
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' && (document.activeElement.type === 'text' || document.activeElement.type === 'number')) {
                     return;
@@ -1746,97 +1281,180 @@
             }
         }
 
-        function buildMinimizedSwatchStrip(activePalette, cfg) {
+        let minimizedPaletteStructure = null;
+
+        function getPaletteStopLabel(palette, cfg, index) {
+            if (index === 0) return 'Start';
+            if (index === palette.length - 1) return 'End';
+            if (palette[index] === cfg.mid) return 'Middle';
+            return `Stop ${index + 1}`;
+        }
+
+        function createMinimizedSwatchButton(compact) {
+            const swatch = document.createElement('button');
+            swatch.type = 'button';
+            swatch.dataset.minimizedSwatch = 'true';
+            swatch.className = compact
+                ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10'
+                : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow overflow-hidden focus-visible:z-10';
+            swatch.addEventListener('click', (event) => {
+                if (compact) event.stopPropagation();
+                const hex = swatch.dataset.copyHex;
+                copyHexToClipboard(hex).then(copied => {
+                    if (!compact || !copied) return;
+                    const existing = swatch.querySelector('.min-copied-dot');
+                    if (existing) existing.remove();
+                    const dot = document.createElement('span');
+                    dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
+                    dot.setAttribute('aria-hidden', 'true');
+                    dot.textContent = '✓';
+                    swatch.appendChild(dot);
+                    setTimeout(() => dot.remove(), 800);
+                });
+            });
+            return swatch;
+        }
+
+        function updateMinimizedSwatches(container, palette, cfg, compact) {
+            let buttons = Array.from(container.children).filter(element =>
+                element.tagName === 'BUTTON' && element.dataset.minimizedSwatch === 'true'
+            );
+            if (buttons.length !== palette.length) {
+                buttons.forEach(button => button.remove());
+                buttons = palette.map(() => createMinimizedSwatchButton(compact));
+                buttons.forEach(button => container.appendChild(button));
+            }
+
+            buttons.forEach((swatch, index) => {
+                const point = palette[index];
+                const hex = oklch_to_hex(point.l, point.c, point.h);
+                const previewHex = getPreviewHex(point.l, point.c, point.h);
+                const label = getPaletteStopLabel(palette, cfg, index);
+                const copiedDot = swatch.querySelector('.min-copied-dot');
+                if (copiedDot) copiedDot.remove();
+                swatch.dataset.copyHex = hex;
+                swatch.style.backgroundColor = previewHex;
+                swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
+                swatch.setAttribute('aria-label', `Copy ${label} stop color ${hex.toUpperCase()}`);
+            });
+        }
+
+        // Keep minimized strip structure stable across value changes; identity, selection, and names rebuild groups.
+        function buildMinimizedSwatchStrip(activePalette, cfg, activeOnly = false, frameCache = null) {
             const mobileStripEl = document.getElementById('minimized-mobile-palette');
             const desktopStripEl = document.getElementById('minimized-desktop-palettes');
             if (!mobileStripEl || !desktopStripEl) return;
-            const mobileFrag = document.createDocumentFragment();
 
-            const trimmedName = cfg && typeof cfg.name === 'string' ? cfg.name.trim() : '';
-            if (trimmedName || appState.palettes.length > 1) {
-                const nameTag = document.createElement('span');
-                const label = getPaletteDisplayName(cfg, appState.activeIndex);
-                nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
-                nameTag.textContent = label;
-                nameTag.title = `Active palette: ${label}`;
-                mobileFrag.appendChild(nameTag);
+            const labels = appState.palettes.map((paletteCfg, rowIndex) =>
+                getPaletteDisplayName(paletteCfg, rowIndex)
+            );
+            const showMobileName = Boolean(cfg && typeof cfg.name === 'string' && cfg.name.trim()) ||
+                appState.palettes.length > 1;
+            const structureChanged = !minimizedPaletteStructure ||
+                minimizedPaletteStructure.activeIndex !== appState.activeIndex ||
+                minimizedPaletteStructure.showMobileName !== showMobileName ||
+                minimizedPaletteStructure.palettes.length !== appState.palettes.length ||
+                appState.palettes.some((paletteCfg, rowIndex) =>
+                    minimizedPaletteStructure.palettes[rowIndex] !== paletteCfg ||
+                    minimizedPaletteStructure.labels[rowIndex] !== labels[rowIndex]
+                );
+
+            if (structureChanged) {
+                minimizedPaletteStructure = {
+                    activeIndex: appState.activeIndex,
+                    palettes: appState.palettes.slice(),
+                    labels,
+                    showMobileName
+                };
+                mobileStripEl.replaceChildren();
+                desktopStripEl.replaceChildren();
+
+                if (showMobileName) {
+                    const nameTag = document.createElement('span');
+                    const label = labels[appState.activeIndex];
+                    nameTag.className = 'text-[11px] font-semibold text-slate-300 shrink-0 max-w-[120px] truncate px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/70';
+                    nameTag.textContent = label;
+                    nameTag.title = `Active palette: ${label}`;
+                    mobileStripEl.appendChild(nameTag);
+                }
+
+                appState.palettes.forEach((paletteCfg, rowIndex) => {
+                    const label = labels[rowIndex];
+                    const paletteGroup = document.createElement('div');
+                    paletteGroup.dataset.minimizedPaletteIndex = String(rowIndex);
+                    paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
+                        rowIndex === appState.activeIndex
+                            ? 'bg-blue-500/10 border-blue-400/40'
+                            : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
+                    }`;
+                    paletteGroup.setAttribute('role', 'group');
+                    paletteGroup.setAttribute('aria-label', `${label} palette`);
+                    paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
+
+                    const nameTag = document.createElement('button');
+                    nameTag.type = 'button';
+                    nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1 bg-transparent border-0 text-left';
+                    nameTag.setAttribute('aria-label', `Select ${label} palette`);
+                    nameTag.setAttribute('aria-pressed', String(rowIndex === appState.activeIndex));
+                    nameTag.dataset.paletteSelectIndex = String(rowIndex);
+                    nameTag.textContent = label;
+                    nameTag.title = label;
+                    nameTag.addEventListener('click', () => selectPaletteRow(rowIndex));
+                    paletteGroup.appendChild(nameTag);
+
+                    const swatches = document.createElement('div');
+                    swatches.className = 'minimized-palette-swatches flex items-center gap-0.5 flex-1 min-w-0';
+                    swatches.setAttribute('role', 'group');
+                    swatches.setAttribute('aria-label', `${label} color stops`);
+                    const palette = rowIndex === appState.activeIndex
+                        ? activePalette
+                        : generatePalette(paletteCfg, frameCache);
+                    updateMinimizedSwatches(swatches, palette, paletteCfg, true);
+                    paletteGroup.appendChild(swatches);
+                    desktopStripEl.appendChild(paletteGroup);
+                });
+
+                const addButton = document.createElement('button');
+                addButton.type = 'button';
+                addButton.title = 'Add palette';
+                addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
+                addButton.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Add palette</span>
+                `;
+                addButton.addEventListener('click', addPaletteRow);
+                desktopStripEl.appendChild(addButton);
+            } else {
+                const paletteRows = activeOnly
+                    ? [appState.activeIndex]
+                    : appState.palettes.map((_, rowIndex) => rowIndex);
+                const missingGroup = paletteRows.some(rowIndex => {
+                    const paletteGroup = desktopStripEl.querySelector(
+                        `[data-minimized-palette-index="${rowIndex}"]`
+                    );
+                    return !paletteGroup || !paletteGroup.querySelector('.minimized-palette-swatches');
+                });
+                if (missingGroup) {
+                    minimizedPaletteStructure = null;
+                    buildMinimizedSwatchStrip(activePalette, cfg, activeOnly, frameCache);
+                    return;
+                }
+                paletteRows.forEach(rowIndex => {
+                    const paletteCfg = appState.palettes[rowIndex];
+                    const palette = rowIndex === appState.activeIndex
+                        ? activePalette
+                        : generatePalette(paletteCfg, frameCache);
+                    const paletteGroup = desktopStripEl.querySelector(
+                        `[data-minimized-palette-index="${rowIndex}"]`
+                    );
+                    const swatches = paletteGroup.querySelector('.minimized-palette-swatches');
+                    updateMinimizedSwatches(swatches, palette, paletteCfg, true);
+                });
             }
 
-            const appendSwatches = (container, palette, paletteCfg, compact = false) => {
-                palette.forEach((p, i) => {
-                    const hex = oklch_to_hex(p.l, p.c, p.h);
-                    const previewHex = getPreviewHex(p.l, p.c, p.h);
-                    const swatch = document.createElement('div');
-                    swatch.className = compact
-                        ? 'relative h-6 flex-1 min-w-0 rounded-sm border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden'
-                        : 'relative h-6 flex-1 min-w-[14px] rounded-md border border-white/10 hover:ring-2 hover:ring-white/50 transition-shadow cursor-pointer overflow-hidden';
-                    swatch.style.backgroundColor = previewHex;
-
-                    let label = `Stop ${i + 1}`;
-                    if (i === 0) label = 'Start';
-                    else if (i === palette.length - 1) label = 'End';
-                    else if (p === paletteCfg.mid) label = 'Middle';
-                    swatch.title = `${label}: ${hex.toUpperCase()} (Click to copy)`;
-
-                    swatch.addEventListener('click', (event) => {
-                        if (compact) event.stopPropagation();
-                        copyHexToClipboard(hex);
-                        const existing = swatch.querySelector('.min-copied-dot');
-                        if (existing) existing.remove();
-                        const dot = document.createElement('span');
-                        dot.className = 'min-copied-dot absolute inset-0 flex items-center justify-center bg-slate-950/75 text-white text-[9px] font-bold pointer-events-none';
-                        dot.textContent = '✓';
-                        swatch.appendChild(dot);
-                        setTimeout(() => dot.remove(), 800);
-                    });
-
-                    container.appendChild(swatch);
-                });
-            };
-
-            appendSwatches(mobileFrag, activePalette, cfg);
-            mobileStripEl.replaceChildren(mobileFrag);
-
-            const desktopFrag = document.createDocumentFragment();
-            appState.palettes.forEach((paletteCfg, rowIndex) => {
-                const palette = generatePalette(paletteCfg);
-                const label = getPaletteDisplayName(paletteCfg, rowIndex);
-                const paletteGroup = document.createElement('div');
-                paletteGroup.className = `flex items-center gap-1 min-w-0 flex-1 h-8 px-1 rounded-md border cursor-pointer transition-colors ${
-                    rowIndex === appState.activeIndex
-                        ? 'bg-blue-500/10 border-blue-400/40'
-                        : 'bg-slate-950/40 border-slate-800 hover:border-slate-600'
-                }`;
-                paletteGroup.title = `Select ${label}`;
-                paletteGroup.addEventListener('click', () => selectPaletteRow(rowIndex));
-
-                const nameTag = document.createElement('span');
-                nameTag.className = 'w-16 shrink-0 truncate text-[10px] font-semibold text-slate-300 px-1';
-                nameTag.textContent = label;
-                nameTag.title = label;
-                paletteGroup.appendChild(nameTag);
-
-                const swatches = document.createElement('div');
-                swatches.className = 'flex items-center gap-0.5 flex-1 min-w-0';
-                appendSwatches(swatches, palette, paletteCfg, true);
-                paletteGroup.appendChild(swatches);
-                desktopFrag.appendChild(paletteGroup);
-            });
-
-            const addButton = document.createElement('button');
-            addButton.type = 'button';
-            addButton.title = 'Add palette';
-            addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
-            addButton.innerHTML = `
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                <span>Add palette</span>
-            `;
-            addButton.addEventListener('click', addPaletteRow);
-            desktopFrag.appendChild(addButton);
-
-            desktopStripEl.replaceChildren(desktopFrag);
+            updateMinimizedSwatches(mobileStripEl, activePalette, cfg, false);
         }
 
         // Multi-palette row selection, addition, deletion, and drag reordering
@@ -1846,10 +1464,19 @@
             recordImmediateUndo();
             appState.activeIndex = rowIndex;
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Selected ${getPaletteDisplayName(state, rowIndex)}.`);
             updateAll();
+            const selector = `[data-palette-select-index="${rowIndex}"]`;
+            const focusTarget = Array.from(document.querySelectorAll(selector))
+                .find(element => element.getClientRects().length > 0);
+            if (focusTarget) focusTarget.focus({ preventScroll: true });
         }
 
         function addPaletteRow() {
+            if (appState.palettes.length >= AppState.MAX_PALETTES) {
+                showToast(`You can have up to ${AppState.MAX_PALETTES} palettes.`);
+                return;
+            }
             recordImmediateUndo();
             const newPalette = createDefaultPaletteConfig();
             if (appState.syncPaletteSteps) {
@@ -1858,12 +1485,14 @@
             appState.palettes.push(newPalette);
             appState.activeIndex = appState.palettes.length - 1;
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Added and selected ${getPaletteDisplayName(state, appState.activeIndex)}.`);
             updateAll();
         }
 
         function deletePaletteRow(rowIndex) {
             if (appState.palettes.length <= 1) return;
             if (rowIndex < 0 || rowIndex >= appState.palettes.length) return;
+            const deletedName = getPaletteDisplayName(appState.palettes[rowIndex], rowIndex);
             recordImmediateUndo();
             appState.palettes.splice(rowIndex, 1);
             if (appState.activeIndex >= appState.palettes.length) {
@@ -1872,6 +1501,7 @@
                 appState.activeIndex -= 1;
             }
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Deleted ${deletedName}. Selected ${getPaletteDisplayName(state, appState.activeIndex)}.`);
             updateAll();
         }
 
@@ -1948,12 +1578,11 @@
             const toIdx = insertSlot > fromIdx ? insertSlot - 1 : insertSlot;
             if (toIdx === fromIdx || toIdx < 0 || toIdx >= appState.palettes.length) return;
 
+            const movedName = getPaletteDisplayName(appState.palettes[fromIdx], fromIdx);
             recordImmediateUndo();
-            const activeCfg = appState.palettes[appState.activeIndex];
-            const [moved] = appState.palettes.splice(fromIdx, 1);
-            appState.palettes.splice(toIdx, 0, moved);
-            appState.activeIndex = appState.palettes.indexOf(activeCfg);
+            AppState.reorderPalettes(appState, fromIdx, toIdx);
             state = appState.palettes[appState.activeIndex];
+            announceStatus(`Moved ${movedName} to position ${toIdx + 1} of ${appState.palettes.length}.`);
             lastRenderedPaletteCount = -1;
             updateAll();
         }
@@ -1961,26 +1590,16 @@
         // Export all palette rows together into a single Infinite Painter .clrs file
         function exportInfinitePainterClrs() {
             const paletteName = getPaletteName();
-            const colors = [];
-            appState.palettes.forEach(cfg => {
-                const palette = generatePalette(cfg);
-                palette.forEach(p => {
-                    const hex = oklch_to_hex(p.l, p.c, p.h);
-                    const r = parseInt(hex.substring(1, 3), 16);
-                    const g = parseInt(hex.substring(3, 5), 16);
-                    const b = parseInt(hex.substring(5, 7), 16);
-                    colors.push(((0xFF << 24) | (r << 16) | (g << 8) | b) >> 0);
-                });
-            });
-
-            const payload = JSON.stringify({
-                name: paletteName,
-                colors: colors
-            }, null, 2);
+            const payload = JSON.stringify(PaletteExports.createInfinitePainterPayload({
+                paletteName,
+                palettes: appState.palettes,
+                generatePalette,
+                colorToHex: oklch_to_hex
+            }), null, 2);
 
             // Use application/octet-stream so Android Download Manager preserves the .clrs extension instead of appending .json
             const bytes = new TextEncoder().encode(payload);
-            const blob = new Blob([bytes], { type: 'application/octet-stream' });
+            const blob = new Blob([bytes], { type: PaletteExports.EXPORT_MIME_TYPES.infinitePainter });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1989,6 +1608,7 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Infinite Painter palette download started.', 'success');
         }
 
         function openAseExportDialog() {
@@ -1996,16 +1616,11 @@
             const typeSelect = document.getElementById('ase-swatch-type-select');
             if (!modal || !typeSelect) return;
             refreshAseExportPreview();
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            requestAnimationFrame(() => typeSelect.focus());
+            openDialog(modal, typeSelect);
         }
 
         function closeAseExportDialog() {
-            const modal = document.getElementById('ase-export-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('ase-export-modal'));
         }
 
         function refreshAseExportPreview() {
@@ -2056,93 +1671,21 @@
             countEl.textContent = `${appState.palettes.length} groups · ${totalSwatches} swatches · ${selectedType}`;
         }
 
-        function encodeAseString(value) {
-            const text = String(value).replace(/\0/g, '');
-            if (text.length + 1 > 0xFFFF) {
-                throw new RangeError('ASE names cannot exceed 65,534 UTF-16 code units.');
-            }
-            const bytes = new Uint8Array(2 + (text.length + 1) * 2);
-            const view = new DataView(bytes.buffer);
-            view.setUint16(0, text.length + 1, false);
-            for (let i = 0; i < text.length; i++) {
-                view.setUint16(2 + i * 2, text.charCodeAt(i), false);
-            }
-            return bytes;
-        }
-
-        function encodeAseChunk(type, payload) {
-            const chunk = new Uint8Array(6 + payload.length);
-            const view = new DataView(chunk.buffer);
-            view.setUint16(0, type, false);
-            view.setUint32(2, payload.length, false);
-            chunk.set(payload, 6);
-            return chunk;
-        }
-
-        function encodeAseFloat32(value) {
-            const bytes = new Uint8Array(4);
-            new DataView(bytes.buffer).setFloat32(0, value, false);
-            return bytes;
-        }
-
         function buildAseExportBytes(rawSwatchType) {
-            const prefix = getPaletteName();
-            const aseSwatchTypeCodes = { global: 0, spot: 1, normal: 2 };
-            const swatchType = aseSwatchTypeCodes[rawSwatchType];
-            if (swatchType === undefined) {
-                throw new Error(`Unsupported ASE swatch type: ${rawSwatchType}`);
-            }
-
-            const chunks = [];
-            appState.palettes.forEach((cfg, rowIndex) => {
-                const paletteName = getPaletteDisplayName(cfg, rowIndex);
-                const groupName = `${prefix} - ${paletteName}`;
-                const palette = generatePalette(cfg);
-                const numberWidth = Math.max(2, String(palette.length).length);
-                chunks.push(encodeAseChunk(0xC001, encodeAseString(groupName)));
-
-                palette.forEach((color, i) => {
-                    const hex = oklch_to_hex(color.l, color.c, color.h);
-                    const red = parseInt(hex.slice(1, 3), 16) / 255;
-                    const green = parseInt(hex.slice(3, 5), 16) / 255;
-                    const blue = parseInt(hex.slice(5, 7), 16) / 255;
-                    const name = `${prefix} - ${paletteName} - ${String(i + 1).padStart(numberWidth, '0')}`;
-                    const payload = new Uint8Array([
-                        ...encodeAseString(name),
-                        0x52, 0x47, 0x42, 0x20,
-                        ...encodeAseFloat32(red),
-                        ...encodeAseFloat32(green),
-                        ...encodeAseFloat32(blue),
-                        (swatchType >> 8) & 0xFF,
-                        swatchType & 0xFF
-                    ]);
-                    chunks.push(encodeAseChunk(0x0001, payload));
-                });
-
-                chunks.push(encodeAseChunk(0xC002, new Uint8Array(0)));
+            return PaletteExports.buildAseExportBytes({
+                paletteName: getPaletteName(),
+                palettes: appState.palettes,
+                generatePalette,
+                colorToHex: oklch_to_hex,
+                getDisplayName: getPaletteDisplayName,
+                swatchType: rawSwatchType
             });
-
-            const chunkCount = chunks.length;
-            const fileLength = 12 + chunks.reduce((total, chunk) => total + chunk.length, 0);
-            const file = new Uint8Array(fileLength);
-            file.set([0x41, 0x53, 0x45, 0x46], 0);
-            const headerView = new DataView(file.buffer);
-            headerView.setUint16(4, 1, false);
-            headerView.setUint16(6, 0, false);
-            headerView.setUint32(8, chunkCount, false);
-
-            let offset = 12;
-            chunks.forEach(chunk => {
-                file.set(chunk, offset);
-                offset += chunk.length;
-            });
-            return file;
         }
 
         function downloadAseExport() {
             const typeSelect = document.getElementById('ase-swatch-type-select');
             const bytes = buildAseExportBytes(typeSelect.value);
-            const blob = new Blob([bytes], { type: 'application/octet-stream' });
+            const blob = new Blob([bytes], { type: PaletteExports.EXPORT_MIME_TYPES.ase });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -2152,18 +1695,15 @@
             link.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             closeAseExportDialog();
+            showToast('Adobe Swatch Exchange download started.', 'success');
         }
 
         function buildPaletteSwatchCardsCanvas() {
             const paletteRows = appState.palettes.map(cfg => generatePalette(cfg));
-            const swatchSize = 24;
-            const horizontalGap = 4;
-            const verticalGap = 8;
-            const padding = 8;
-            const maxSwatches = Math.max(0, ...paletteRows.map(palette => palette.length));
+            const drawPlan = PaletteExports.createSwatchCardDrawPlan(paletteRows, oklch_to_hex);
             const canvas = document.createElement('canvas');
-            canvas.width = padding * 2 + maxSwatches * swatchSize + Math.max(0, maxSwatches - 1) * horizontalGap;
-            canvas.height = padding * 2 + paletteRows.length * swatchSize + Math.max(0, paletteRows.length - 1) * verticalGap;
+            canvas.width = drawPlan.width;
+            canvas.height = drawPlan.height;
 
             const context = canvas.getContext('2d');
             if (!context) {
@@ -2171,16 +1711,9 @@
                 return null;
             }
 
-            paletteRows.forEach((palette, rowIndex) => {
-                palette.forEach((color, swatchIndex) => {
-                    context.fillStyle = oklch_to_hex(color.l, color.c, color.h);
-                    context.fillRect(
-                        padding + swatchIndex * (swatchSize + horizontalGap),
-                        padding + rowIndex * (swatchSize + verticalGap),
-                        swatchSize,
-                        swatchSize
-                    );
-                });
+            drawPlan.swatches.forEach(swatch => {
+                context.fillStyle = swatch.hex;
+                context.fillRect(swatch.x, swatch.y, swatch.width, swatch.height);
             });
             return canvas;
         }
@@ -2201,94 +1734,27 @@
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }, 'image/png');
+                showToast('PNG swatch card download started.', 'success');
+            }, PaletteExports.EXPORT_MIME_TYPES.png);
         }
 
         // CSS Custom Properties (oklch() and hex) Export Helpers & Dialog
         let cssExportFormat = 'oklch'; // 'oklch' | 'hex' | 'both'
 
-        function getGamutMappedOklch(l, c, h) {
-            if (!appState.huePreservingGamut) {
-                return { l, c, h };
-            }
-            const mapped = resolveSrgbGamutColor(l, c, h);
-            return { l: mapped.l, c: mapped.c, h: mapped.h };
-        }
-
         function formatCssOklch(p) {
-            const resolved = getGamutMappedOklch(p.l, p.c, p.h);
-            const lStr = Number(Math.max(0, Math.min(1, resolved.l)).toFixed(4));
-            const cStr = Number(Math.max(0, resolved.c).toFixed(4));
-            const normH = ((resolved.h % 360) + 360) % 360;
-            const hStr = Number((normH >= 359.995 ? 0 : normH).toFixed(2));
-            return `oklch(${lStr} ${cStr} ${hStr})`;
-        }
-
-        function sanitizeCssIdentifier(raw) {
-            return (raw || '')
-                .trim()
-                .replace(/^--+/, '')
-                .toLowerCase()
-                .replace(/[^a-z0-9_-]+/g, '-')
-                .replace(/^-+|-+$/g, '');
-        }
-
-        function sanitizeCssVarPrefix(raw) {
-            return sanitizeCssIdentifier(raw) || 'palette';
+            return PaletteExports.formatCssOklch(p, appState.huePreservingGamut, resolveSrgbGamutColor);
         }
 
         function buildCssVariablesOutput(format = cssExportFormat) {
-            const prefix = sanitizeCssVarPrefix(getPaletteName());
-            const multiPalette = appState.palettes.length > 1;
-            const usedPaletteSlugs = new Set();
-            const lines = [':root {'];
-            let totalVars = 0;
-
-            appState.palettes.forEach((cfg, rowIndex) => {
-                const palette = generatePalette(cfg);
-                if (rowIndex > 0) lines.push('');
-                lines.push(`  /* ${getPaletteDisplayName(cfg, rowIndex)} (${palette.length} stops) */`);
-
-                const rawSlug = sanitizeCssIdentifier(cfg.name);
-                let paletteSegment = '';
-                if (rawSlug) {
-                    paletteSegment = rawSlug;
-                    if (usedPaletteSlugs.has(paletteSegment)) {
-                        paletteSegment = `${rawSlug}-${rowIndex + 1}`;
-                    }
-                    usedPaletteSlugs.add(paletteSegment);
-                } else if (multiPalette) {
-                    paletteSegment = String(rowIndex + 1);
-                }
-
-                const swatchNumberWidth = String(palette.length).length;
-                palette.forEach((p, i) => {
-                    const swatchNumber = String(i + 1).padStart(swatchNumberWidth, '0');
-                    const baseName = paletteSegment
-                        ? `--${prefix}--${paletteSegment}--${swatchNumber}`
-                        : `--${prefix}--${swatchNumber}`;
-
-                    let roleComment = '';
-                    if (i === 0) roleComment = ' /* Start */';
-                    else if (i === palette.length - 1) roleComment = ' /* End */';
-                    else if (p === cfg.mid) roleComment = ' /* Middle */';
-
-                    if (format === 'oklch') {
-                        lines.push(`  ${baseName}: ${formatCssOklch(p)};${roleComment}`);
-                        totalVars += 1;
-                    } else if (format === 'hex') {
-                        lines.push(`  ${baseName}: ${oklch_to_hex(p.l, p.c, p.h)};${roleComment}`);
-                        totalVars += 1;
-                    } else {
-                        lines.push(`  ${baseName}: ${formatCssOklch(p)};${roleComment}`);
-                        lines.push(`  ${baseName}-hex: ${oklch_to_hex(p.l, p.c, p.h)};`);
-                        totalVars += 2;
-                    }
-                });
+            return PaletteExports.buildCssVariablesOutput({
+                format,
+                paletteName: getPaletteName(),
+                palettes: appState.palettes,
+                generatePalette,
+                colorToHex: oklch_to_hex,
+                formatOklch: formatCssOklch,
+                getDisplayName: getPaletteDisplayName
             });
-
-            lines.push('}');
-            return { cssText: lines.join('\n'), totalVars, prefix };
         }
 
         function refreshCssExportPreview() {
@@ -2301,6 +1767,7 @@
                 btn.className = isActive
                     ? 'css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors bg-blue-600 text-white'
                     : 'css-format-option py-1.5 px-2 rounded-md text-xs font-semibold transition-colors text-slate-400 hover:text-white';
+                btn.setAttribute('aria-pressed', String(isActive));
             });
 
             const { cssText, totalVars } = buildCssVariablesOutput(cssExportFormat);
@@ -2317,39 +1784,23 @@
             if (defaultFormat) cssExportFormat = defaultFormat;
             if (copyLabel) copyLabel.textContent = 'Copy CSS';
             refreshCssExportPreview();
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
             const previewEl = document.getElementById('css-export-preview');
-            if (previewEl) {
-                requestAnimationFrame(() => previewEl.focus());
-            }
+            openDialog(modal, previewEl);
         }
 
         function closeCssExportDialog() {
-            const modal = document.getElementById('css-export-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            closeDialog(document.getElementById('css-export-modal'));
         }
 
-        function copyCssExportToClipboard() {
+        async function copyCssExportToClipboard() {
             const previewEl = document.getElementById('css-export-preview');
             const copyLabel = document.getElementById('css-export-copy-label');
             if (!previewEl) return;
 
-            previewEl.focus();
-            previewEl.select();
-            previewEl.setSelectionRange(0, previewEl.value.length);
-            let copied = false;
-            try {
-                copied = document.execCommand('copy');
-            } catch (_) {
-                copied = false;
+            if (!await writeTextToClipboard(previewEl.value)) {
+                showToast('Unable to copy CSS custom properties to the clipboard.');
+                return;
             }
-            if (!copied) {
-                fallbackCopyText(previewEl.value);
-            }
-
             if (copyLabel) {
                 copyLabel.textContent = 'Copied!';
                 setTimeout(() => {
@@ -2362,7 +1813,7 @@
         function downloadCssExportFile() {
             const { cssText, prefix } = buildCssVariablesOutput(cssExportFormat);
             const suffix = cssExportFormat === 'both' ? 'variables' : cssExportFormat;
-            const blob = new Blob([cssText], { type: 'text/css;charset=utf-8' });
+            const blob = new Blob([cssText], { type: PaletteExports.EXPORT_MIME_TYPES.css });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -2371,60 +1822,14 @@
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('CSS file download started.', 'success');
         }
 
         // Sanitize and export/import full generator configuration (excluding undo memory)
-        function sanitizePoint(pt, fallback) {
-            if (!pt || typeof pt !== 'object') return { ...fallback };
-            const l = Number.isFinite(Number(pt.l)) ? Math.max(0, Math.min(1, Number(pt.l))) : fallback.l;
-            const c = Number.isFinite(Number(pt.c)) ? Math.max(0, Math.min(MAX_C, Number(pt.c))) : fallback.c;
-            const rawH = Number(pt.h);
-            const h = Number.isFinite(rawH) ? ((rawH % 360) + 360) % 360 : fallback.h;
-            return { l, c, h };
-        }
-
-        function sanitizePaletteConfig(raw) {
-            const def = createDefaultPaletteConfig();
-            if (!raw || typeof raw !== 'object') return def;
-            const rawHandles = (raw.handles && typeof raw.handles === 'object') ? raw.handles : {};
-            const rawLocked = (raw.locked && typeof raw.locked === 'object') ? raw.locked : {};
-            const rawSteps = parseInt(raw.steps, 10);
-            const steps = Number.isFinite(rawSteps) ? Math.max(3, Math.min(32, rawSteps)) : def.steps;
-            const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 48) : '';
-
-            return {
-                name,
-                start: sanitizePoint(raw.start, def.start),
-                mid: sanitizePoint(raw.mid, def.mid),
-                end: sanitizePoint(raw.end === undefined ? raw.stop : raw.end, def.end),
-                handles: {
-                    start_out: sanitizePoint(rawHandles.start_out, def.handles.start_out),
-                    m_in: sanitizePoint(rawHandles.m_in, def.handles.m_in),
-                    m_out: sanitizePoint(rawHandles.m_out, def.handles.m_out),
-                    end_in: sanitizePoint(rawHandles.end_in === undefined ? rawHandles.stop_in : rawHandles.end_in, def.handles.end_in)
-                },
-                handlesLinked: raw.handlesLinked === undefined ? def.handlesLinked : Boolean(raw.handlesLinked),
-                locked: {
-                    start: Boolean(rawLocked.start),
-                    mid: Boolean(rawLocked.mid),
-                    end: Boolean(rawLocked.end === undefined ? rawLocked.stop : rawLocked.end)
-                },
-                steps
-            };
-        }
-
         function exportConfigurationJson() {
-            const data = {
-                version: 1,
-                activeIndex: appState.activeIndex,
-                paletteName: getPaletteName(),
-                tonalScale: appState.tonalScale,
-                huePreservingGamut: appState.huePreservingGamut,
-                syncPaletteSteps: appState.syncPaletteSteps,
-                palettes: appState.palettes.map(clonePaletteConfig)
-            };
+            const data = AppState.createSessionData(appState);
             const payload = JSON.stringify(data, null, 2);
-            const blob = new Blob([payload], { type: 'application/json' });
+            const blob = new Blob([payload], { type: PaletteExports.EXPORT_MIME_TYPES.configuration });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -2433,55 +1838,46 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+            showToast('Configuration JSON download started.', 'success');
         }
 
         function importConfigurationJson(file) {
             if (!file) return;
+            if (file.size > AppState.MAX_CONFIGURATION_BYTES) {
+                showToast(`Import file exceeds the ${Math.floor(AppState.MAX_CONFIGURATION_BYTES / 1024)} KB limit.`);
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (event) => {
                 try {
-                    const parsed = JSON.parse(event.target.result);
-                    let rawPalettes = null;
-                    let nextActive = 0;
-
-                    if (Array.isArray(parsed)) {
-                        rawPalettes = parsed;
-                    } else if (parsed && typeof parsed === 'object') {
-                        if (Array.isArray(parsed.palettes)) {
-                            rawPalettes = parsed.palettes;
-                            if (Number.isInteger(parsed.activeIndex)) {
-                                nextActive = parsed.activeIndex;
-                            }
-                        } else if (parsed.start || parsed.mid || parsed.end || parsed.stop) {
-                            rawPalettes = [parsed];
-                        }
+                    if (typeof reader.result !== 'string') {
+                        throw new Error('The selected file could not be read as text.');
                     }
-
-                    if (!rawPalettes || rawPalettes.length === 0) {
-                        throw new Error('No valid palette configurations found in JSON.');
+                    const parsed = JSON.parse(reader.result);
+                    const imported = AppState.parseConfiguration(parsed);
+                    const paletteCount = imported.palettes.length;
+                    const paletteLabel = paletteCount === 1 ? 'palette' : 'palettes';
+                    if (!window.confirm(`Import ${paletteCount} ${paletteLabel} and replace the current palette setup?`)) {
+                        return;
                     }
-
                     recordImmediateUndo();
-                    appState.palettes = rawPalettes.map(sanitizePaletteConfig);
-                    appState.activeIndex = Math.max(0, Math.min(nextActive, appState.palettes.length - 1));
-                    appState.paletteName = parsed && !Array.isArray(parsed) && typeof parsed.paletteName === 'string'
-                        ? parsed.paletteName.slice(0, 128)
-                        : DEFAULT_PALETTE_NAME;
-                    appState.paletteName = getPaletteName();
-                    if (typeof parsed.tonalScale === 'boolean') {
-                        appState.tonalScale = parsed.tonalScale;
-                    }
-                    if (typeof parsed.huePreservingGamut === 'boolean') {
-                        appState.huePreservingGamut = parsed.huePreservingGamut;
-                    }
-                    appState.syncPaletteSteps = typeof parsed.syncPaletteSteps === 'boolean' ? parsed.syncPaletteSteps : false;
+                    appState.palettes = imported.palettes;
+                    appState.activeIndex = imported.activeIndex;
+                    appState.paletteName = imported.paletteName;
+                    if (imported.tonalScale !== null) appState.tonalScale = imported.tonalScale;
+                    if (imported.huePreservingGamut !== null) appState.huePreservingGamut = imported.huePreservingGamut;
+                    appState.syncPaletteSteps = imported.syncPaletteSteps;
                     state = appState.palettes[appState.activeIndex];
                     synchronizePaletteStepsToActive();
                     updateAll();
+                    showToast('Configuration imported.', 'success');
                 } catch (err) {
-                    showToast(`Failed to import JSON configuration: ${err.message}`);
+                    const message = err && typeof err.message === 'string' ? err.message : 'Unknown error.';
+                    showToast(`Failed to import JSON configuration: ${message}`);
                 }
             };
+            reader.onerror = () => showToast('Failed to read the selected JSON configuration file.');
+            reader.onabort = () => showToast('Reading the JSON configuration file was cancelled.');
             reader.readAsText(file);
         }
 
@@ -2632,27 +2028,21 @@
             document.body.classList.toggle('overflow-hidden', Boolean(editor));
 
             // Re-render background canvases at higher resolution when expanded for sharp gamut edges
-            cachedMidHue = null;
-            cachedLCSize = null;
-            cachedLCHueGamutMap = null;
-            cachedHCSize = null;
-            cachedHCHueGamutMap = null;
-            cachedHCGamutL = null;
+            cachedLCBackgroundKey = null;
+            cachedHCBackgroundKey = null;
             renderLCBackground();
             renderHCBackground();
         }
 
         let bgRenderedAsPreview = false;
-        let cachedHCSize = null;
-        let cachedHCValueCheck = null;
-        let cachedHCHueGamutMap = null;
-        let cachedHCGamutL = null;
+        let cachedHCBackgroundKey = null;
         let cachedHCImg = null;
         let cachedHCImgSize = 0;
         let cachedHCBaseKey = null;
         let cachedHCBase = null;
 
         function getHCBaseWheel(size) {
+            // Base samples stay at L=0.5; size, value preview, and gamut mapping define this cache.
             const key = `${size}|${uiState.valueCheck}|${appState.huePreservingGamut}`;
             if (cachedHCBaseKey === key && cachedHCBase) return cachedHCBase;
 
@@ -2683,11 +2073,7 @@
                     coords[pIdx * 2 + 1] = cb;
 
                     const rawLin = oklab_to_linear_srgb(0.5, ca, cb);
-                    const inBase = (
-                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                        rawLin.b >= -eps && rawLin.b <= 1 + eps
-                    );
+                    const inBase = GamutOverlays.isInSrgbGamut(rawLin, eps);
                     withinBase[pIdx] = inBase ? 1 : 0;
 
                     let lin = rawLin;
@@ -2699,9 +2085,9 @@
 
                     const dispLin = uiState.valueCheck ? oklab_to_linear_srgb(0.5, 0, 0) : lin;
                     const cIdx = pIdx * 3;
-                    rgb[cIdx] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.r))))) * 255;
-                    rgb[cIdx + 1] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.g))))) * 255;
-                    rgb[cIdx + 2] = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, dispLin.b))))) * 255;
+                    rgb[cIdx] = GamutOverlays.toSrgbByte(dispLin.r);
+                    rgb[cIdx + 1] = GamutOverlays.toSrgbByte(dispLin.g);
+                    rgb[cIdx + 2] = GamutOverlays.toSrgbByte(dispLin.b);
                 }
             }
 
@@ -2718,16 +2104,10 @@
                 : (uiState.expandedEditor === 'HC' ? 540 : 300);
             const gamutL = appState.huePreservingGamut ? state.mid.l : 0.5;
             if (isPreview) bgRenderedAsPreview = true;
-            if (
-                cachedHCSize === size &&
-                cachedHCValueCheck === uiState.valueCheck &&
-                cachedHCHueGamutMap === appState.huePreservingGamut &&
-                cachedHCGamutL === gamutL
-            ) return;
-            cachedHCSize = size;
-            cachedHCValueCheck = uiState.valueCheck;
-            cachedHCHueGamutMap = appState.huePreservingGamut;
-            cachedHCGamutL = gamutL;
+            // The HC overlay depends on resolution, value preview, mapping, and mapped lightness.
+            const cacheKey = `${size}|${uiState.valueCheck}|${appState.huePreservingGamut}|${gamutL}`;
+            if (cachedHCBackgroundKey === cacheKey) return;
+            cachedHCBackgroundKey = cacheKey;
 
             const hcCanvas = document.getElementById('bg-hc');
             if (hcCanvas.width !== size || hcCanvas.height !== size) {
@@ -2746,8 +2126,6 @@
             const coords = base.coords;
             const withinBase = base.withinBase;
             const eps = 1e-6;
-            const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
-            const checkCustomL = appState.huePreservingGamut && gamutL !== 0.5;
             const totalPixels = size * size;
 
             for (let pIdx = 0; pIdx < totalPixels; pIdx++) {
@@ -2758,45 +2136,22 @@
                     continue;
                 }
 
-                let inGamut = true;
-                if (appState.huePreservingGamut) {
-                    if (checkCustomL) {
-                        const ca = coords[pIdx * 2];
-                        const cb = coords[pIdx * 2 + 1];
-                        const gamutLin = oklab_to_linear_srgb(gamutL, ca, cb);
-                        inGamut = (
-                            gamutLin.r >= -eps && gamutLin.r <= 1 + eps &&
-                            gamutLin.g >= -eps && gamutLin.g <= 1 + eps &&
-                            gamutLin.b >= -eps && gamutLin.b <= 1 + eps
-                        );
-                    } else {
-                        inGamut = bState === 1;
-                    }
-                }
+                const ca = coords[pIdx * 2];
+                const cb = coords[pIdx * 2 + 1];
+                const inGamut = GamutOverlays.isHCPointInGamut(
+                    appState.huePreservingGamut, gamutL, ca, cb, bState, eps
+                );
 
                 const cIdx = pIdx * 3;
                 const sr = baseRgb[cIdx];
                 const sg = baseRgb[cIdx + 1];
                 const sb = baseRgb[cIdx + 2];
-                if (inGamut) {
-                    data[idx] = sr;
-                    data[idx + 1] = sg;
-                    data[idx + 2] = sb;
-                    data[idx + 3] = 70; // Transparent to keep grids visible
-                } else {
-                    data[idx] = sr * outOfGamutScale;
-                    data[idx + 1] = sg * outOfGamutScale;
-                    data[idx + 2] = sb * outOfGamutScale;
-                    data[idx + 3] = 163; // 50% black overlay over base color
-                }
+                GamutOverlays.writeOverlayPixel(data, idx, sr, sg, sb, inGamut);
             }
             hcCtx.putImageData(hcImg, 0, 0);
         }
 
-        let cachedMidHue = null;
-        let cachedLCSize = null;
-        let cachedLCValueCheck = null;
-        let cachedLCHueGamutMap = null;
+        let cachedLCBackgroundKey = null;
         let cachedLCImg = null;
         let cachedLCImgSize = 0;
         function renderLCBackground(isPreview = false) {
@@ -2806,16 +2161,10 @@
                 ? (uiState.expandedEditor === 'LC' ? 216 : 150)
                 : (uiState.expandedEditor === 'LC' ? 540 : 300);
             if (isPreview) bgRenderedAsPreview = true;
-            if (
-                cachedMidHue === state.mid.h &&
-                cachedLCSize === size &&
-                cachedLCValueCheck === uiState.valueCheck &&
-                cachedLCHueGamutMap === appState.huePreservingGamut
-            ) return;
-            cachedMidHue = state.mid.h;
-            cachedLCSize = size;
-            cachedLCValueCheck = uiState.valueCheck;
-            cachedLCHueGamutMap = appState.huePreservingGamut;
+            // The LC pixels depend on middle hue, resolution, value preview, and gamut mapping.
+            const cacheKey = `${state.mid.h}|${size}|${uiState.valueCheck}|${appState.huePreservingGamut}`;
+            if (cachedLCBackgroundKey === cacheKey) return;
+            cachedLCBackgroundKey = cacheKey;
 
             const lcCanvas = document.getElementById('bg-lc');
             if (lcCanvas.width !== size || lcCanvas.height !== size) {
@@ -2833,8 +2182,6 @@
             const cosH = Math.cos(hRad);
             const sinH = Math.sin(hRad);
             const eps = 1e-6;
-            const outOfGamutScale = 70 / 325; // Equivalent to compositing rgba(0, 0, 0, 0.5) over alpha 70/255
-
             for (let y = 0; y < size; y++) {
                 const l = 1 - (y / size);
                 let rowMaxC = MAX_C;
@@ -2861,40 +2208,14 @@
                 for (let x = 0; x < size; x++) {
                     const c = (x / size) * MAX_C;
                     const rawLin = oklab_to_linear_srgb(l, c * cosH, c * sinH);
-                    const withinSrgb = (
-                        rawLin.r >= -eps && rawLin.r <= 1 + eps &&
-                        rawLin.g >= -eps && rawLin.g <= 1 + eps &&
-                        rawLin.b >= -eps && rawLin.b <= 1 + eps
-                    );
+                    const withinSrgb = GamutOverlays.isInSrgbGamut(rawLin, eps);
                     const inGamut = !appState.huePreservingGamut || withinSrgb;
 
-                    let sr, sg, sb;
-                    if (uiState.valueCheck) {
-                        sr = graySr;
-                        sg = graySg;
-                        sb = graySb;
-                    } else if (inGamut) {
-                        sr = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.r))))) * 255;
-                        sg = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.g))))) * 255;
-                        sb = Math.max(0, Math.min(1, linear_srgb_to_srgb(Math.max(0, Math.min(1, rawLin.b))))) * 255;
-                    } else {
-                        sr = edgeSr;
-                        sg = edgeSg;
-                        sb = edgeSb;
-                    }
-
                     const idx = (y * size + x) * 4;
-                    if (inGamut) {
-                        data[idx] = sr;
-                        data[idx + 1] = sg;
-                        data[idx + 2] = sb;
-                        data[idx + 3] = 70; // Transparent to keep grids visible
-                    } else {
-                        data[idx] = sr * outOfGamutScale;
-                        data[idx + 1] = sg * outOfGamutScale;
-                        data[idx + 2] = sb * outOfGamutScale;
-                        data[idx + 3] = 163; // 50% black overlay over base color
-                    }
+                    GamutOverlays.writeLCPixel(
+                        data, idx, rawLin, inGamut, uiState.valueCheck,
+                        graySr, graySg, graySb, edgeSr, edgeSg, edgeSb
+                    );
                 }
             }
             lcCtx.putImageData(lcImg, 0, 0);
@@ -3398,28 +2719,48 @@
             });
         }
 
-        function copyHexToClipboard(hex, swatchEl) {
+        async function copyHexToClipboard(hex, swatchEl) {
             const upperHex = hex.toUpperCase();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(upperHex).catch(() => fallbackCopyText(upperHex));
-            } else {
-                fallbackCopyText(upperHex);
+            if (!await writeTextToClipboard(upperHex)) {
+                showToast(`Unable to copy ${upperHex} to the clipboard.`);
+                return false;
             }
             if (swatchEl) {
                 showSwatchCopiedBadge(swatchEl);
             }
+            showToast(`${upperHex} copied to the clipboard.`, 'success');
+            return true;
+        }
+
+        async function writeTextToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (_) {}
+            }
+            return fallbackCopyText(text);
         }
 
         function fallbackCopyText(text) {
+            const previousFocus = document.activeElement;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.setAttribute('readonly', '');
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
             document.body.appendChild(ta);
+            ta.focus();
             ta.select();
-            try { document.execCommand('copy'); } catch (_) {}
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (_) {}
             document.body.removeChild(ta);
+            if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+                previousFocus.focus({ preventScroll: true });
+            }
+            return copied;
         }
 
         function showSwatchCopiedBadge(swatchEl) {
@@ -3442,42 +2783,50 @@
         let lastRenderedActiveIndex = -1;
 
         function buildSwatchesStrip(swatchesEl, palette, cfg, rowIndex) {
-            const frag = document.createDocumentFragment();
-            palette.forEach((p, i) => {
-                const hex = oklch_to_hex(p.l, p.c, p.h);
-                const previewHex = getPreviewHex(p.l, p.c, p.h);
-                const swatch = document.createElement('div');
-                swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 cursor-pointer group';
-                swatch.title = `Click to copy ${hex.toUpperCase()}`;
-
-                let label = '';
-                if (i === 0) label = 'Start';
-                else if (i === palette.length - 1) label = 'End';
-                else if (p === cfg.mid) label = 'Middle';
-                else label = `Stop ${i + 1}`;
-
-                swatch.innerHTML = `
-                    <div class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden" style="background-color: ${previewHex}"></div>
-                    <span class="text-[10px] font-mono text-slate-300 group-hover:text-white uppercase">${hex}</span>
-                    <span class="text-[9px] text-slate-500 font-bold tracking-wider uppercase">${label}</span>
-                `;
-
-                swatch.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (rowIndex !== appState.activeIndex) {
-                        selectPaletteRow(rowIndex);
-                        const activeRow = document.querySelector(`[data-palette-row="${rowIndex}"]`);
-                        const newSwatch = activeRow ? activeRow.querySelectorAll('.group')[i] : null;
-                        copyHexToClipboard(hex, newSwatch);
-                    } else {
-                        copyHexToClipboard(hex, swatch);
-                    }
+            let swatches = Array.from(swatchesEl.children);
+            if (swatches.length !== palette.length) {
+                const frag = document.createDocumentFragment();
+                swatches = palette.map((_, index) => {
+                    const swatch = document.createElement('button');
+                    swatch.type = 'button';
+                    swatch.className = 'flex flex-col items-center gap-1 shrink-0 snap-center transition-transform hover:-translate-y-1 group bg-transparent border-0 p-0 text-left';
+                    swatch.innerHTML = `
+                        <div aria-hidden="true" class="swatch-color-box relative w-12 h-12 sm:w-16 sm:h-14 rounded-lg shadow border border-white/10 group-hover:ring-2 group-hover:ring-white/40 transition-shadow overflow-hidden"></div>
+                        <span class="swatch-hex-label text-[10px] font-mono text-slate-300 group-hover:text-white uppercase"></span>
+                        <span class="swatch-stop-label text-[9px] text-slate-500 font-bold tracking-wider uppercase"></span>
+                    `;
+                    swatch.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        const hex = swatch.dataset.copyHex;
+                        if (rowIndex !== appState.activeIndex) {
+                            selectPaletteRow(rowIndex);
+                            const activeRow = document.querySelector(`[data-palette-row="${rowIndex}"]`);
+                            const newSwatch = activeRow ? activeRow.querySelectorAll('.group')[index] : null;
+                            copyHexToClipboard(hex, newSwatch);
+                        } else {
+                            copyHexToClipboard(hex, swatch);
+                        }
+                    });
+                    frag.appendChild(swatch);
+                    return swatch;
                 });
+                swatchesEl.replaceChildren(frag);
+            }
 
-                frag.appendChild(swatch);
+            swatches.forEach((swatch, index) => {
+                const point = palette[index];
+                const hex = oklch_to_hex(point.l, point.c, point.h);
+                const copiedBadge = swatch.querySelector('.copied-badge');
+                if (copiedBadge) copiedBadge.remove();
+                swatch.dataset.copyHex = hex;
+                swatch.title = `Click to copy ${hex.toUpperCase()}`;
+                swatch.setAttribute('aria-label', `Copy ${getPaletteStopLabel(palette, cfg, index)} stop color ${hex.toUpperCase()}`);
+                swatch.querySelector('.swatch-color-box').style.backgroundColor =
+                    getPreviewHex(point.l, point.c, point.h);
+                swatch.querySelector('.swatch-hex-label').textContent = hex;
+                swatch.querySelector('.swatch-stop-label').textContent =
+                    getPaletteStopLabel(palette, cfg, index);
             });
-            swatchesEl.innerHTML = '';
-            swatchesEl.appendChild(frag);
         }
 
         function setActivePaletteSteps(steps) {
@@ -3519,6 +2868,12 @@
                     if (activeOnly && !isSelected) return;
                     const palette = isSelected ? activePalette : generatePalette(cfg, frameCache);
                     const rowEl = existingRows[rowIndex];
+                    rowEl.setAttribute('aria-label', `${getPaletteDisplayName(cfg, rowIndex)} palette${isSelected ? ', selected' : ''}`);
+                    const selectButton = rowEl.querySelector('.palette-select-button');
+                    if (selectButton) {
+                        selectButton.setAttribute('aria-label', `${isSelected ? 'Selected' : 'Select'} palette ${rowIndex + 1}: ${getPaletteDisplayName(cfg, rowIndex)}`);
+                        selectButton.setAttribute('aria-pressed', String(isSelected));
+                    }
                     const badgeCountEl = rowEl.querySelector('.row-steps-count');
                     if (badgeCountEl) badgeCountEl.textContent = cfg.steps;
 
@@ -3562,6 +2917,8 @@
 
                 const rowEl = document.createElement('div');
                 rowEl.dataset.paletteRow = String(rowIndex);
+                rowEl.setAttribute('role', 'group');
+                rowEl.setAttribute('aria-label', `${getPaletteDisplayName(cfg, rowIndex)} palette${isSelected ? ', selected' : ''}`);
                 rowEl.className = `flex flex-col gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${
                     isSelected
                         ? 'bg-slate-800/80 border-blue-400/70 ring-1 ring-blue-400/30 shadow-md'
@@ -3576,13 +2933,13 @@
                     stopsBar.addEventListener('click', (e) => e.stopPropagation());
                     stopsBar.innerHTML = `
                         <div class="flex items-center gap-2 min-w-0">
-                            <label class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
-                            <input type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                            <label for="active-palette-name-${rowIndex}" class="text-xs font-semibold text-slate-300 shrink-0">Name</label>
+                            <input id="active-palette-name-${rowIndex}" type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="Palette #${rowIndex + 1}" class="active-palette-name-input w-36 sm:w-44 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500">
                         </div>
                         <div class="flex items-center gap-3 flex-1 min-w-[200px] justify-start">
                             <span class="text-xs font-semibold text-slate-300 shrink-0">Color Stops</span>
-                            <input type="range" min="3" max="32" step="1" value="${cfg.steps}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
-                            <input type="number" min="3" max="32" value="${cfg.steps}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
+                            <input type="range" min="3" max="32" step="1" value="${cfg.steps}" aria-label="Color stops slider for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
+                            <input type="number" min="3" max="32" value="${cfg.steps}" aria-label="Color stops count for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
                             <button type="button" class="palette-steps-sync-toggle shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500" aria-pressed="false" aria-label="Synchronize stop counts across palettes" title="Synchronize stop counts across palettes">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <g class="palette-steps-linked-icon" style="display:none">
@@ -3694,6 +3051,7 @@
                         ? 'bg-slate-900/90 hover:bg-slate-700 text-slate-400 hover:text-white border-slate-700/80 cursor-grab active:cursor-grabbing'
                         : 'bg-slate-900/40 text-slate-600 border-slate-800/70 opacity-45 cursor-not-allowed'
                 }`;
+                dragBtn.setAttribute('aria-label', `Drag to reorder ${getPaletteDisplayName(cfg, rowIndex)}`);
                 dragBtn.innerHTML = `
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm7-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
@@ -3714,12 +3072,21 @@
                 mainRowLine.appendChild(dragBtn);
 
                 // Left Row Indicator
-                const badgeEl = document.createElement('div');
-                badgeEl.className = `flex flex-col items-center justify-center shrink-0 w-10 py-1 rounded-lg border text-[10px] font-mono font-bold ${
+                const badgeEl = document.createElement('button');
+                badgeEl.type = 'button';
+                badgeEl.className = `palette-select-button flex flex-col items-center justify-center shrink-0 w-10 py-1 rounded-lg border text-[10px] font-mono font-bold ${
                     isSelected
                         ? 'bg-blue-500/20 border-blue-400/50 text-blue-300'
                         : 'bg-slate-900 border-slate-800 text-slate-500'
                 }`;
+                badgeEl.setAttribute('aria-label', `${isSelected ? 'Selected' : 'Select'} palette ${rowIndex + 1}: ${getPaletteDisplayName(cfg, rowIndex)}`);
+                badgeEl.setAttribute('aria-pressed', String(isSelected));
+                badgeEl.dataset.paletteSelectIndex = String(rowIndex);
+                badgeEl.title = `Select ${getPaletteDisplayName(cfg, rowIndex)}`;
+                badgeEl.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    selectPaletteRow(rowIndex);
+                });
                 badgeEl.innerHTML = `
                     <span>#${rowIndex + 1}</span>
                     <span class="row-steps-count text-[9px] font-normal mt-0.5 ${isSelected ? 'text-blue-300' : 'text-slate-600'}">${cfg.steps}</span>
@@ -3737,6 +3104,7 @@
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
                     delBtn.title = `Delete ${getPaletteDisplayName(cfg, rowIndex)}`;
+                    delBtn.setAttribute('aria-label', `Delete ${getPaletteDisplayName(cfg, rowIndex)}`);
                     delBtn.className = 'shrink-0 p-2 rounded-lg bg-slate-900/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/80 hover:border-red-500/40 transition-colors';
                     delBtn.innerHTML = `
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3775,8 +3143,21 @@
 
         /* --- 4. Three.js 3D Visualization --- */
         let scene, camera, renderer, controls, curveObject, sharedSphereGeo;
+        let threeRenderRaf = null;
         const activeSpherePool = [];
         const tmpThreeColor = new THREE.Color();
+
+        function schedule3DRender() {
+            if (!renderer || threeRenderRaf !== null) return;
+            threeRenderRaf = requestAnimationFrame(render3DFrame);
+        }
+
+        function render3DFrame() {
+            threeRenderRaf = null;
+            if (!renderer || !scene || !camera || !controls) return;
+            controls.update();
+            renderer.render(scene, camera);
+        }
 
         function init3D() {
             const container = document.getElementById('3d-container');
@@ -3794,6 +3175,14 @@
             controls.target.set(0, 5, 0);
             controls.enableDamping = true;
             controls.dampingFactor = 0.05;
+            controls.addEventListener('change', schedule3DRender);
+            controls.addEventListener('start', schedule3DRender);
+            controls.addEventListener('end', schedule3DRender);
+            renderer.domElement.addEventListener('pointerdown', schedule3DRender, { passive: true });
+            renderer.domElement.addEventListener('pointermove', event => {
+                if (event.buttons !== 0) schedule3DRender();
+            }, { passive: true });
+            renderer.domElement.addEventListener('wheel', schedule3DRender, { passive: true });
 
             sharedSphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
 
@@ -3881,16 +3270,11 @@
                     camera.aspect = container.clientWidth / container.clientHeight;
                     camera.updateProjectionMatrix();
                     renderer.setSize(container.clientWidth, container.clientHeight);
+                    schedule3DRender();
                 }
             }).observe(container);
 
-            animate3D();
-        }
-
-        function animate3D() {
-            requestAnimationFrame(animate3D);
-            controls.update();
-            renderer.render(scene, camera);
+            schedule3DRender();
         }
 
         function update3D(palette, activeOnly = false, frameCache = null) {
@@ -4029,6 +3413,7 @@
                     entry.mesh.visible = false;
                 }
             }
+            schedule3DRender();
         }
 
         // RequestAnimationFrame coalescing for smooth 2D/3D drags
@@ -4091,7 +3476,7 @@
                 .map(stop => getPreviewHex(stop.l, stop.c, stop.h));
             title.style.backgroundImage = `linear-gradient(to right, ${titleStops.join(', ')})`;
             const generatedPalette = generatePalette(state, frameCache);
-            buildMinimizedSwatchStrip(generatedPalette, state);
+            buildMinimizedSwatchStrip(generatedPalette, state, activeOnly, frameCache);
             if (uiState.paletteDrawerExpanded) {
                 renderAllPaletteRows(generatedPalette, skipStepsInput, activeOnly, frameCache);
             }
