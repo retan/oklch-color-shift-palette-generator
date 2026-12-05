@@ -3,6 +3,8 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "sync-release": "node scripts/sync-release-version.js",
+    "prepare-release": "npm run sync-release && git --no-pager diff -- package.json sw.js && npm test"
   }
 }

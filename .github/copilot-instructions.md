@@ -24,7 +24,9 @@
 - Do not change `CACHE_NAME` for feature work, bug fixes, refactors, dependency updates, or routine commits.
 - Do not calculate or generate cache suffixes from commit hashes, timestamps, build IDs, or random values.
 - Bump `CACHE_NAME` only during the project's GitFlow release process, and normally on the release branch immediately before the release is finalized.
-- Preserve the existing `oklch-palette-v<integer>` naming format and increment the integer by exactly one for each release.
+- Set `CACHE_NAME` to `oklch-palette-v<package.json version>` so the cache name matches the release SemVer.
+- Set `package.json.version` and `CACHE_NAME` from the release branch version; do not maintain separate release counters.
+- Use `npm run prepare-release` on a `release/X.Y.Z` branch to synchronize versions and run tests before finalizing the release.
 - Never use an ordinary develop, feature, or hotfix commit as a reason to bump the cache version.
 - Cache activations should continue to remove old caches so the cache version can remain stable between releases.
 
