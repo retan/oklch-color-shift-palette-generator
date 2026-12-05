@@ -35,6 +35,7 @@
 - Make the smallest complete change that addresses the request.
 - Follow existing vanilla JavaScript, browser-global, and DOM patterns; avoid unnecessary dependencies.
 - Keep pure color/state/export logic independent from DOM code where practical.
+- Use Phosphor Icons Regular for UI glyphs via the inline SVG sprite in `index.html`; do not add icon fonts, CDN requests, or runtime dependencies. Keep icon uses `currentColor`-compatible and `aria-hidden`; leave functional SVG visualizations and app/favicon images unchanged unless requested.
 - Preserve current public behavior unless an intentional behavior change is explicitly requested.
 - Preserve session schema validation and backward-compatible migration.
 - Preserve transient Value (Grayscale) Preview state: it must not be written to session data or undo snapshots.

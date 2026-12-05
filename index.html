@@ -27,6 +27,34 @@
 </head>
 <body class="bg-slate-950 text-slate-200 min-h-dvh w-full overflow-x-hidden overflow-y-auto lg:h-dvh lg:w-screen lg:overflow-hidden flex flex-col font-sans">
 
+    <svg aria-hidden="true" class="absolute h-0 w-0 overflow-hidden pointer-events-none">
+        <symbol id="phosphor-arrow-bend-up-left" viewBox="0 0 256 256" fill="currentColor"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"/></symbol>
+        <symbol id="phosphor-arrow-bend-up-right" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H128a88.1,88.1,0,0,0-88,88,8,8,0,0,1-16,0A104.11,104.11,0,0,1,128,96h76.69L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66Z"/></symbol>
+        <symbol id="phosphor-arrow-counter-clockwise" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></symbol>
+        <symbol id="phosphor-lock-simple-open" viewBox="0 0 256 256" fill="currentColor"><path d="M208,80H96V56a32,32,0,0,1,32-32c15.37,0,29.2,11,32.16,25.59a8,8,0,0,0,15.68-3.18C171.32,24.15,151.2,8,128,8A48.05,48.05,0,0,0,80,56V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm0,128H48V96H208V208Z"/></symbol>
+        <symbol id="phosphor-lock-simple" viewBox="0 0 256 256" fill="currentColor"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+        <symbol id="phosphor-superset-proper-of" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a88.1,88.1,0,0,1-88,88H64a8,8,0,0,1,0-16h72a72,72,0,0,0,0-144H64a8,8,0,0,1,0-16h72A88.1,88.1,0,0,1,224,128Z"/></symbol>
+        <symbol id="phosphor-greater-than" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-4.58,7.23l-152,72a8,8,0,1,1-6.85-14.46L197.31,128,60.58,63.23a8,8,0,1,1,6.85-14.46l152,72A8,8,0,0,1,224,128Z"/></symbol>
+        <symbol id="phosphor-corners-out" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z"/></symbol>
+        <symbol id="phosphor-corners-in" viewBox="0 0 256 256" fill="currentColor"><path d="M152,96V48a8,8,0,0,1,16,0V88h40a8,8,0,0,1,0,16H160A8,8,0,0,1,152,96ZM96,152H48a8,8,0,0,0,0,16H88v40a8,8,0,0,0,16,0V160A8,8,0,0,0,96,152Zm112,0H160a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V168h40a8,8,0,0,0,0-16ZM96,40a8,8,0,0,0-8,8V88H48a8,8,0,0,0,0,16H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z"/></symbol>
+        <symbol id="phosphor-arrows-down-up" viewBox="0 0 256 256" fill="currentColor"><path d="M117.66,170.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32L72,188.69V48a8,8,0,0,1,16,0V188.69l18.34-18.35A8,8,0,0,1,117.66,170.34Zm96-96-32-32a8,8,0,0,0-11.32,0l-32,32a8,8,0,0,0,11.32,11.32L168,67.31V208a8,8,0,0,0,16,0V67.31l18.34,18.35a8,8,0,0,0,11.32-11.32Z"/></symbol>
+        <symbol id="phosphor-arrows-left-right" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z"/></symbol>
+        <symbol id="phosphor-arrows-counter-clockwise" viewBox="0 0 256 256" fill="currentColor"><path d="M88,104H40a8,8,0,0,1-8-8V48a8,8,0,0,1,16,0V76.69L62.63,62.06A95.43,95.43,0,0,1,130,33.94h.53a95.36,95.36,0,0,1,67.07,27.33,8,8,0,0,1-11.18,11.44,79.52,79.52,0,0,0-55.89-22.77h-.45A79.56,79.56,0,0,0,73.94,73.37L59.31,88H88a8,8,0,0,1,0,16Zm128,48H168a8,8,0,0,0,0,16h28.69l-14.63,14.63a79.56,79.56,0,0,1-56.13,23.43h-.45a79.52,79.52,0,0,1-55.89-22.77,8,8,0,1,0-11.18,11.44,95.36,95.36,0,0,0,67.07,27.33H126a95.43,95.43,0,0,0,67.36-28.12L208,179.31V208a8,8,0,0,0,16,0V160A8,8,0,0,0,216,152Z"/></symbol>
+        <symbol id="phosphor-caret-up" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"/></symbol>
+        <symbol id="phosphor-caret-down" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+        <symbol id="phosphor-dots-six-vertical" viewBox="0 0 256 256" fill="currentColor"><path d="M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z"/></symbol>
+        <symbol id="phosphor-link-simple-horizontal-break" viewBox="0 0 256 256" fill="currentColor"><path d="M24,128a40,40,0,0,0,40,40h40a8,8,0,0,1,0,16H64A56,56,0,0,1,64,72h40a8,8,0,0,1,0,16H64A40,40,0,0,0,24,128ZM192,72H152a8,8,0,0,0,0,16h40a40,40,0,0,1,0,80H152a8,8,0,0,0,0,16h40a56,56,0,0,0,0-112Z"/></symbol>
+        <symbol id="phosphor-link-simple-horizontal" viewBox="0 0 256 256" fill="currentColor"><path d="M80,120h96a8,8,0,0,1,0,16H80a8,8,0,0,1,0-16Zm24,48H64a40,40,0,0,1,0-80h40a8,8,0,0,0,0-16H64a56,56,0,0,0,0,112h40a8,8,0,0,0,0-16Zm88-96H152a8,8,0,0,0,0,16h40a40,40,0,0,1,0,80H152a8,8,0,0,0,0,16h40a56,56,0,0,0,0-112Z"/></symbol>
+        <symbol id="phosphor-trash" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></symbol>
+        <symbol id="phosphor-plus" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+        <symbol id="phosphor-download-simple" viewBox="0 0 256 256" fill="currentColor"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></symbol>
+        <symbol id="phosphor-code" viewBox="0 0 256 256" fill="currentColor"><path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"/></symbol>
+        <symbol id="phosphor-upload-simple" viewBox="0 0 256 256" fill="currentColor"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol>
+        <symbol id="phosphor-warning" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></symbol>
+        <symbol id="phosphor-x" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+        <symbol id="phosphor-copy" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+    </svg>
+
     <!-- Backdrop for Expanded Bottom Palette Drawer -->
     <div id="palette-drawer-backdrop" class="fixed inset-0 z-20 hidden bg-slate-950/60 backdrop-blur-[1px]"></div>
 
@@ -48,9 +76,7 @@
         <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
             <div class="flex items-start gap-3">
                 <div class="p-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 shrink-0 mt-0.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-warning"></use></svg>
                 </div>
                 <div>
                     <h3 id="reset-confirm-modal-title" class="text-base font-bold text-slate-100">Reset All Palettes?</h3>
@@ -77,9 +103,7 @@
                     <p id="css-export-modal-description" class="text-xs text-slate-400 mt-1">Copy or download all palettes as CSS variables in <code class="text-slate-300">oklch()</code> or <code class="text-slate-300">hex</code> format.</p>
                 </div>
                 <button type="button" id="css-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-x"></use></svg>
                 </button>
             </div>
 
@@ -105,15 +129,11 @@
                     Close
                 </button>
                 <button type="button" id="css-export-copy-btn" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 hover:text-white text-xs font-semibold border border-slate-600 transition-colors inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                    </svg>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-copy"></use></svg>
                     <span id="css-export-copy-label">Copy CSS</span>
                 </button>
                 <button type="button" id="css-export-download-btn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold border border-blue-500 transition-colors inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Download .css</span>
                 </button>
             </div>
@@ -129,9 +149,7 @@
                     <p id="ase-export-modal-description" class="text-xs text-slate-400 mt-1">Export every palette row as a named color group in an Adobe Swatch Exchange file.</p>
                 </div>
                 <button type="button" id="ase-export-close-x" aria-label="Close dialog" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-x"></use></svg>
                 </button>
             </div>
 
@@ -155,9 +173,7 @@
                     Close
                 </button>
                 <button type="button" id="ase-export-download-btn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold border border-blue-500 transition-colors inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Download .ase</span>
                 </button>
             </div>
@@ -178,20 +194,14 @@
                     <div class="flex flex-col items-stretch gap-1.5 shrink-0 pt-0.5">
                         <div class="flex items-center gap-1">
                             <button id="undo-btn" disabled aria-label="Undo last change" title="Undo last change (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"></path>
-                                </svg>
+                                <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrow-bend-up-left"></use></svg>
                             </button>
                             <button id="redo-btn" disabled aria-label="Redo last undone change" title="Redo last undone change (Ctrl+Y)" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"></path>
-                                </svg>
+                                <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrow-bend-up-right"></use></svg>
                             </button>
                         </div>
                         <button id="reset-btn" type="button" aria-haspopup="dialog" aria-controls="reset-confirm-modal" aria-expanded="false" title="Reset all palettes to default" class="w-full py-1 px-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1">
-                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                            </svg>
+                            <svg class="w-3 h-3 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrow-counter-clockwise"></use></svg>
                             <span>Reset</span>
                         </button>
                     </div>
@@ -239,9 +249,7 @@
                     <div id="lc-header" class="editor-header w-full flex flex-wrap items-center justify-between gap-2 mb-4">
                         <h2 class="text-sm font-semibold text-slate-300 tracking-wider uppercase">Lightness vs Chroma</h2>
                         <button id="expand-lc-btn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700/80 transition-colors" title="Expand editor to full viewport">
-                            <svg id="expand-lc-icon" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
-                            </svg>
+                            <svg id="expand-lc-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-corners-out"></use></svg>
                             <span id="expand-lc-label">Expand</span>
                         </button>
                     </div>
@@ -285,15 +293,11 @@
                         </div>
                         <div id="lc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
                             <button id="reflect-lc-l" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Lightness of all stops and handles around 0.5">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
-                                </svg>
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrows-down-up"></use></svg>
                                 <span>Invert L (0.5)</span>
                             </button>
                             <button id="reflect-lc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
-                                </svg>
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrows-left-right"></use></svg>
                                 <span>Invert C (0.2)</span>
                             </button>
                         </div>
@@ -305,9 +309,7 @@
                     <div id="hc-header" class="editor-header w-full flex flex-wrap items-center justify-between gap-2 mb-4">
                         <h2 class="text-sm font-semibold text-slate-300 tracking-wider uppercase">Hue vs Chroma (Polar)</h2>
                         <button id="expand-hc-btn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium border border-slate-700/80 transition-colors" title="Expand editor to full viewport">
-                            <svg id="expand-hc-icon" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
-                            </svg>
+                            <svg id="expand-hc-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-corners-out"></use></svg>
                             <span id="expand-hc-label">Expand</span>
                         </button>
                     </div>
@@ -350,15 +352,11 @@
                         </div>
                         <div id="hc-actions" class="editor-actions w-full max-w-[300px] grid grid-cols-2 gap-2 mt-3">
                             <button id="reflect-hc-h" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Hue of all stops and handles around 0°">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                                </svg>
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrows-counter-clockwise"></use></svg>
                                 <span>Invert H (0°)</span>
                             </button>
                             <button id="reflect-hc-c" class="py-1.5 px-2.5 bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium rounded-lg border border-slate-700/80 transition-colors flex items-center justify-center gap-1.5" title="Reflect Chroma of all stops and handles around 0.2">
-                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
-                                </svg>
+                                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-arrows-left-right"></use></svg>
                                 <span>Invert C (0.2)</span>
                             </button>
                         </div>
@@ -387,9 +385,7 @@
             class="absolute bottom-full right-4 sm:right-5 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-t-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold tracking-wide whitespace-nowrap border border-b-0 border-slate-700 shadow-md transition-colors cursor-pointer"
         >
             <span>Output Palettes &amp; Export</span>
-            <svg id="toggle-palette-drawer-icon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M5 15l7-7 7 7"></path>
-            </svg>
+            <svg id="toggle-palette-drawer-icon" class="w-4 h-4 shrink-0" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-caret-up"></use></svg>
         </button>
 
         <!-- Minimized View: Active palette on mobile; all palettes on desktop -->
@@ -406,39 +402,27 @@
             <!-- Export / Import Buttons -->
             <div class="flex flex-wrap items-stretch sm:items-center justify-center gap-2.5 pt-1 shrink-0">
                 <button id="export-clrs-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Export Infinite Painter (.clrs)</span>
                 </button>
                 <button id="export-ase-btn" aria-haspopup="dialog" aria-controls="ase-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Export Adobe ASE</span>
                 </button>
                 <button id="export-png-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Export PNG Swatch Cards</span>
                 </button>
                 <button id="export-css-btn" aria-haspopup="dialog" aria-controls="css-export-modal" aria-expanded="false" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-code"></use></svg>
                     <span>Export CSS</span>
                 </button>
                 <button id="export-json-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-download-simple"></use></svg>
                     <span>Export Config JSON</span>
                 </button>
                 <button id="import-json-btn" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                    </svg>
+                    <svg class="w-4 h-4" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-upload-simple"></use></svg>
                     <span>Import Config JSON</span>
                 </button>
                 <input type="file" id="import-json-input" accept=".json,application/json" class="hidden">
@@ -473,6 +457,10 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function phosphorIcon(name, className) {
+            return `<svg class="${className}" viewBox="0 0 256 256" aria-hidden="true"><use href="#phosphor-${name}"></use></svg>`;
         }
 
         const appState = {
@@ -901,7 +889,7 @@
                 { id: 'end', label: 'End Stop' }
             ];
 
-            const lockSvgOpen = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z"></path></svg>`;
+            const lockSvgOpen = phosphorIcon('lock-simple-open', 'w-4 h-4');
 
             sections.forEach(sec => {
                 const el = document.createElement('div');
@@ -920,16 +908,8 @@
                             </div>
                             ${sec.id === 'mid' ? `
                                 <button id="middle-handles-toggle" type="button" aria-label="Unlink middle handles" aria-pressed="true" class="w-7 h-7 inline-flex items-center justify-center rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-40 disabled:cursor-not-allowed" title="Unlink middle handles">
-                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <g class="middle-handles-linked-icon">
-                                            <path d="M2 16c5 0 5-8 10-8s5 8 10 8" />
-                                            <circle cx="12" cy="8" r="4" fill="currentColor" stroke="none" />
-                                        </g>
-                                        <g class="middle-handles-unlinked-icon" style="display:none">
-                                            <path d="M2 16c4 0 8-4 10-8c2 4 6 8 10 8" />
-                                            <circle cx="12" cy="8" r="4" fill="currentColor" stroke="none" />
-                                        </g>
-                                    </svg>
+                                    ${phosphorIcon('superset-proper-of', 'middle-handles-linked-icon w-5 h-5')}
+                                    ${phosphorIcon('greater-than', 'middle-handles-unlinked-icon w-5 h-5 hidden')}
                                 </button>
                             ` : ''}
                             <button id="lock-${sec.id}" type="button" class="text-slate-500 hover:text-white transition-colors p-1" title="Toggle Lock">
@@ -1257,9 +1237,6 @@
             });
         }
 
-        const CHEVRON_UP_PATH = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M5 15l7-7 7 7"></path>`;
-        const CHEVRON_DOWN_PATH = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"></path>`;
-
         function setPaletteDrawerExpanded(expanded) {
             uiState.paletteDrawerExpanded = Boolean(expanded);
 
@@ -1280,7 +1257,7 @@
                 if (backdropEl) backdropEl.classList.remove('hidden');
                 toggleBtn.setAttribute('aria-expanded', 'true');
                 toggleBtn.title = 'Minimize palettes panel';
-                toggleIcon.innerHTML = CHEVRON_DOWN_PATH;
+                toggleIcon.innerHTML = '<use href="#phosphor-caret-down"></use>';
                 renderAllPaletteRows(generatePalette(state));
             } else {
                 footerEl.className = 'sticky bottom-0 lg:relative shrink-0 z-30 bg-slate-900 border-t border-slate-700/90 px-3 py-2 sm:px-5 flex flex-col';
@@ -1290,7 +1267,7 @@
                 if (backdropEl) backdropEl.classList.add('hidden');
                 toggleBtn.setAttribute('aria-expanded', 'false');
                 toggleBtn.title = 'Expand palettes panel';
-                toggleIcon.innerHTML = CHEVRON_UP_PATH;
+                toggleIcon.innerHTML = '<use href="#phosphor-caret-up"></use>';
                 buildMinimizedSwatchStrip(generatePalette(state), state);
             }
         }
@@ -1433,9 +1410,7 @@
                 addButton.title = 'Add palette';
                 addButton.className = 'shrink-0 h-7 px-2 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] font-semibold border border-slate-700 transition-colors inline-flex items-center gap-1';
                 addButton.innerHTML = `
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
+                    ${phosphorIcon('plus', 'w-3.5 h-3.5')}
                     <span>Add palette</span>
                 `;
                 addButton.addEventListener('click', addPaletteRow);
@@ -1607,8 +1582,8 @@
             if (paletteNameInput && document.activeElement !== paletteNameInput) {
                 paletteNameInput.value = getPaletteName();
             }
-            const lockSvgClosed = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" fill-rule="evenodd"></path></svg>`;
-            const lockSvgOpen = `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z"></path></svg>`;
+            const lockSvgClosed = phosphorIcon('lock-simple', 'w-4 h-4');
+            const lockSvgOpen = phosphorIcon('lock-simple-open', 'w-4 h-4');
 
             keys.forEach(k => {
                 document.getElementById(`l-${k}`).value = state[k].l;
@@ -1671,8 +1646,8 @@
             middleHandlesToggle.title = middleStopLocked
                 ? middleHandlesLabel
                 : `${middleHandlesLabel} (${middleHandlesLinked ? 'currently linked' : 'currently unlinked'})`;
-            middleHandlesToggle.querySelector('.middle-handles-linked-icon').style.display = middleHandlesLinked ? '' : 'none';
-            middleHandlesToggle.querySelector('.middle-handles-unlinked-icon').style.display = middleHandlesLinked ? 'none' : '';
+            middleHandlesToggle.querySelector('.middle-handles-linked-icon').classList.toggle('hidden', !middleHandlesLinked);
+            middleHandlesToggle.querySelector('.middle-handles-unlinked-icon').classList.toggle('hidden', middleHandlesLinked);
 
             const tonalToggle = document.getElementById('tonal-scale-toggle');
             if (tonalToggle) {
@@ -1818,8 +1793,8 @@
             toggle.setAttribute('aria-label', label);
             toggle.setAttribute('aria-pressed', String(synchronized));
             toggle.title = label;
-            toggle.querySelector('.palette-steps-linked-icon').style.display = synchronized ? '' : 'none';
-            toggle.querySelector('.palette-steps-unlinked-icon').style.display = synchronized ? 'none' : '';
+            toggle.querySelector('.palette-steps-linked-icon').classList.toggle('hidden', !synchronized);
+            toggle.querySelector('.palette-steps-unlinked-icon').classList.toggle('hidden', synchronized);
         }
 
         // Render all palette rows and the "+ Add palette" placeholder row in the expanded drawer
@@ -1912,15 +1887,8 @@
                             <input type="range" min="3" max="32" step="1" value="${cfg.steps}" aria-label="Color stops slider for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-slider flex-1 min-w-[90px] max-w-xs color-slider" style="background: #475569;">
                             <input type="number" min="3" max="32" value="${cfg.steps}" aria-label="Color stops count for ${getPaletteDisplayName(cfg, rowIndex)}" class="active-steps-num w-16 bg-slate-900 border border-slate-700 rounded text-center text-xs focus:outline-none focus:border-blue-500 text-white font-mono py-1">
                             <button type="button" class="palette-steps-sync-toggle shrink-0 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-500" aria-pressed="false" aria-label="Synchronize stop counts across palettes" title="Synchronize stop counts across palettes">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <g class="palette-steps-linked-icon" style="display:none">
-                                        <path d="M10 8H8a4 4 0 0 0 0 8h2m4-8h2a4 4 0 0 1 0 8h-2M9 12h6" />
-                                    </g>
-                                    <g class="palette-steps-unlinked-icon">
-                                        <path d="M10 8H8a4 4 0 0 0 0 8h2m4-8h2a4 4 0 0 1 0 8h-2M9 12h6" />
-                                        <path d="m4 4 16 16" stroke-width="3" />
-                                    </g>
-                                </svg>
+                                ${phosphorIcon('link-simple-horizontal', 'palette-steps-linked-icon w-4 h-4 hidden')}
+                                ${phosphorIcon('link-simple-horizontal-break', 'palette-steps-unlinked-icon w-4 h-4')}
                             </button>
                         </div>
                     `;
@@ -2023,11 +1991,7 @@
                         : 'bg-slate-900/40 text-slate-600 border-slate-800/70 opacity-45 cursor-not-allowed'
                 }`;
                 dragBtn.setAttribute('aria-label', `Drag to reorder ${getPaletteDisplayName(cfg, rowIndex)}`);
-                dragBtn.innerHTML = `
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm7-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
-                    </svg>
-                `;
+                dragBtn.innerHTML = phosphorIcon('dots-six-vertical', 'w-4 h-4');
                 dragBtn.addEventListener('click', (e) => e.stopPropagation());
                 if (canReorder) {
                     dragBtn.addEventListener('pointerdown', (e) => {
@@ -2077,11 +2041,7 @@
                     delBtn.title = `Delete ${getPaletteDisplayName(cfg, rowIndex)}`;
                     delBtn.setAttribute('aria-label', `Delete ${getPaletteDisplayName(cfg, rowIndex)}`);
                     delBtn.className = 'shrink-0 p-2 rounded-lg bg-slate-900/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-700/80 hover:border-red-500/40 transition-colors';
-                    delBtn.innerHTML = `
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                        </svg>
-                    `;
+                    delBtn.innerHTML = phosphorIcon('trash', 'w-4 h-4');
                     delBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         deletePaletteRow(rowIndex);
@@ -2099,9 +2059,7 @@
             placeholderRow.className = 'flex items-center justify-center p-2.5 rounded-xl border border-dashed border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-800/40 opacity-85 hover:opacity-100 transition-all cursor-pointer';
             placeholderRow.innerHTML = `
                 <button id="add-palette-btn" type="button" class="py-1.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold tracking-wider rounded-lg border border-slate-700 transition-colors inline-flex items-center justify-center gap-1.5 shadow-sm">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
+                    ${phosphorIcon('plus', 'w-3.5 h-3.5')}
                     <span>Add palette</span>
                 </button>
             `;
