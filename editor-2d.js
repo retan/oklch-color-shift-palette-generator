@@ -29,8 +29,8 @@
             document.getElementById('hc-grid').innerHTML = gridHC;
         }
 
-        const EXPAND_ICON_PATH = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>`;
-        const COLLAPSE_ICON_PATH = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V4m0 5H4m5 0L3 3m12 6V4m0 5h5m-5 0l6-6M9 15v5m0-5H4m5 0l-6 6m12-6v5m0-5h5m-5 0l6 6"></path>`;
+        const EXPAND_ICON_PATH = '<use href="#phosphor-corners-out"></use>';
+        const COLLAPSE_ICON_PATH = '<use href="#phosphor-corners-in"></use>';
 
         function setExpandedEditor(editor) {
             uiState.expandedEditor = editor;
