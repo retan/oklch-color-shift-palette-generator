@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test",
     "sync-release": "node scripts/sync-release-version.js",
-    "prepare-release": "npm run sync-release && git --no-pager diff -- package.json sw.js && npm test"
+    "commit-release": "node scripts/commit-release-version.js",
+    "prepare-release": "npm run sync-release && git --no-pager diff -- package.json sw.js && npm test && npm run commit-release"
   }
 }
