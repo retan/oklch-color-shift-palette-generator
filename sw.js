@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oklch-palette-v7';
+const CACHE_NAME = 'oklch-palette-v2.0.0';
 
 // Core local app files using relative paths so GitHub Pages subpaths work cleanly
 const APP_SHELL_ASSETS = [
