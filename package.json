@@ -1,4 +1,6 @@
 {
+  "name": "oklch-color-shift-palette-generator",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "test": "node --test"
