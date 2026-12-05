@@ -54,14 +54,17 @@ This project is a zero-build web application with a modular static-file structur
 
 ## Architecture
 
-- `index.html` contains the application markup and UI behavior.
-- `index.html` coalesces interactive redraws, keys LC/HC canvas caches by visual inputs, reuses swatch DOM during value changes, and renders Three.js on demand.
+- `index.html` contains the application markup, bootstrap, and central update flow.
+- `index.html` coalesces interactive redraws and coordinates editor, palette, and export UI updates.
+- `editor-2d.js` handles the LC/HC editor backgrounds, SVG rendering, and pointer interactions.
+- `palette-3d.js` initializes and updates the on-demand Three.js visualization.
+- `export-ui.js` handles export dialogs, previews, file downloads, and configuration import; export data generation remains in `export-formats.js`.
 - `color-math.js` provides the color conversions, gamut mapping, curve sampling, and palette generation independently of the DOM.
 - `gamut-overlays.js` contains the LC/HC gamut checks and canvas pixel compositing used by both 2D editor backgrounds.
 - `app-state.js` contains palette validation, versioned session migration, import limits, snapshots, undo/redo history, and reorder/synchronization helpers.
 - `export-formats.js` validates and builds ASE, CSS, PNG-card draw plans, and Infinite Painter export payloads.
 - `styles.css` contains the reusable application styles.
-- `sw.js` caches the HTML entry point and its local modules for offline startup.
+- `sw.js` caches the HTML entry point and all local modules for offline startup.
 
 The app remains build-free: these files are loaded directly by the browser.
 

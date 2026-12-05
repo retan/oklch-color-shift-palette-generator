@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oklch-palette-v7';
+const CACHE_NAME = 'oklch-palette-v2.1.0';
 
 // Core local app files using relative paths so GitHub Pages subpaths work cleanly
 const APP_SHELL_ASSETS = [
@@ -9,6 +9,9 @@ const APP_SHELL_ASSETS = [
     './gamut-overlays.js',
     './app-state.js',
     './export-formats.js',
+    './editor-2d.js',
+    './palette-3d.js',
+    './export-ui.js',
     './manifest.webmanifest',
     './favicon--32x32.png',
     './favicon--192x192.png',

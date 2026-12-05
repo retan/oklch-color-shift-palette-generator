@@ -1,6 +1,11 @@
 {
+  "name": "oklch-color-shift-palette-generator",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "sync-release": "node scripts/sync-release-version.js",
+    "commit-release": "node scripts/commit-release-version.js",
+    "prepare-release": "npm run sync-release && git --no-pager diff -- package.json sw.js && npm test && npm run commit-release"
   }
 }
